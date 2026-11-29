@@ -4,10 +4,26 @@ extends CharacterBody3D
 @export var jump_velocity: float = 5.5
 @export var acceleration: float = 18.0
 @export var deceleration: float = 22.0
+@export var mouse_sensitivity: float = 0.0025
 
 var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 @onready var follow_camera: Camera3D = $Camera3D
 @onready var hud: Node = get_node_or_null("../HUD")
+
+var _pitch := 0.0
+
+func _ready() -> void:
+	# برای حالت دسکتاپ موس را قفل می‌کنیم (روی موبایل تأثیری ندارد)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		rotate_y(-event.relative.x * mouse_sensitivity)
+		_pitch = clampf(_pitch - event.relative.y * mouse_sensitivity, deg_to_rad(-80.0), deg_to_rad(80.0))
+		follow_camera.rotation.x = _pitch
+
+	if event.is_action_pressed("ui_cancel"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
@@ -28,9 +44,9 @@ func _physics_process(delta: float) -> void:
 	elif Input.is_action_just_pressed("ui_accept") and is_on_floor():
 		velocity.y = jump_velocity
 
-	var camera_basis := follow_camera.global_transform.basis
-	var forward := -camera_basis.z
-	var right := camera_basis.x
+	# حرکت نسبت به جهت نگاه بازیکن (اول شخص)
+	var forward := -global_transform.basis.z
+	var right := global_transform.basis.x
 	forward.y = 0.0
 	right.y = 0.0
 	forward = forward.normalized()
