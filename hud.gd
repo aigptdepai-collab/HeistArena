@@ -83,3 +83,25 @@ func _on_btn_right_button_up() -> void:
 # ——— سیگنال پرش ———
 func _on_jump_button_pressed() -> void:
 	_jump_requested = true
+
+# دویدن و نشستن تا زمان نگه داشتن دکمه فعال می‌مانند.
+var _sprint_held: bool = false
+var _crouch_held: bool = false
+
+func is_sprinting() -> bool:
+	return _sprint_held
+
+func is_crouching() -> bool:
+	return _crouch_held
+
+func _on_sprint_button_down() -> void:
+	_sprint_held = true
+
+func _on_sprint_button_up() -> void:
+	_sprint_held = false
+
+func _on_crouch_button_down() -> void:
+	_crouch_held = true
+
+func _on_crouch_button_up() -> void:
+	_crouch_held = false
