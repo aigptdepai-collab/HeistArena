@@ -32,7 +32,7 @@ func _apply_look(yaw: float, pitch_delta: float) -> void:
 func _physics_process(delta: float) -> void:
 	# چرخش نگاه با لمس (سمت راست صفحه)
 	if hud != null and hud.has_method("consume_look_delta"):
-		var look := hud.call("consume_look_delta") as Vector2
+		var look: Vector2 = hud.call("consume_look_delta")
 		if look != Vector2.ZERO:
 			_apply_look(-look.x, -look.y)
 
