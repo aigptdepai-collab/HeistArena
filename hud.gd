@@ -66,8 +66,9 @@ func _on_look_zone_gui_input(event: InputEvent) -> void:
 		else:
 			_look_touch_index = -1
 	elif event is InputEventMouseMotion and _look_touch_index != -1:
-		var delta := event.relative
-		_look_delta += delta * touch_look_sensitivity
+		var mouse_motion := event as InputEventMouseMotion
+		var mouse_delta: Vector2 = mouse_motion.relative
+		_look_delta += mouse_delta * touch_look_sensitivity
 
 # ——— سیگنال‌های دکمه چپ ———
 func _on_btn_left_button_down() -> void:
