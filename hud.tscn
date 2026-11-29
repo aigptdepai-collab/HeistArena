@@ -16,20 +16,44 @@ script = ExtResource("1_hud")
 
 [node name="JoystickBase" type="ColorRect" parent="."]
 anchors_preset = 0
-offset_left = 36.0
-offset_top = -216.0
-offset_right = 216.0
-offset_bottom = -36.0
+offset_left = 28.0
+offset_top = -280.0
+offset_right = 188.0
+offset_bottom = -120.0
 anchor_top = 1.0
 anchor_bottom = 1.0
-color = Color(0.12, 0.14, 0.19, 0.48)
+color = Color(0.12, 0.14, 0.19, 0.45)
 script = ExtResource("2_joystick")
 
 [node name="JoystickKnob" type="ColorRect" parent="JoystickBase"]
-offset_right = 72.0
-offset_bottom = 72.0
+offset_right = 64.0
+offset_bottom = 64.0
 color = Color(0.72, 0.78, 0.88, 0.9)
 script = ExtResource("3_knob")
+
+[node name="BtnLeft" type="Button" parent="."]
+anchors_preset = 0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -110.0
+offset_right = 104.0
+offset_bottom = -30.0
+focus_mode = 0
+text = "◀"
+flat = false
+
+[node name="BtnRight" type="Button" parent="."]
+anchors_preset = 0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 116.0
+offset_top = -110.0
+offset_right = 196.0
+offset_bottom = -30.0
+focus_mode = 0
+text = "▶"
+flat = false
 
 [node name="JumpButton" type="Button" parent="."]
 anchors_preset = 0
@@ -37,11 +61,16 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -150.0
-offset_top = -154.0
-offset_right = -38.0
-offset_bottom = -42.0
-text = "JUMP"
+offset_left = -170.0
+offset_top = -150.0
+offset_right = -30.0
+offset_bottom = -30.0
 focus_mode = 0
+text = "JUMP"
+flat = false
 
+[connection signal="button_down" from="BtnLeft" to="." method="_on_btn_left_button_down"]
+[connection signal="button_up" from="BtnLeft" to="." method="_on_btn_left_button_up"]
+[connection signal="button_down" from="BtnRight" to="." method="_on_btn_right_button_down"]
+[connection signal="button_up" from="BtnRight" to="." method="_on_btn_right_button_up"]
 [connection signal="pressed" from="JumpButton" to="." method="_on_jump_button_pressed"]
