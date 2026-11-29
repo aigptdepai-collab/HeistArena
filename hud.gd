@@ -1,16 +1,24 @@
 extends Control
 
 @onready var joystick: Control = $JoystickBase
+@onready var look_zone: Control = $LookZone
 
 var _jump_requested := false
 var move_left := false
 var move_right := false
 
+var _look_delta := Vector2.ZERO
+var _look_touch_index := -1
+var _last_look_pos := Vector2.ZERO
+
+@export var touch_look_sensitivity: float = 0.004
+
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if look_zone:
+		look_zone.gui_input.connect(_on_look_zone_gui_input)
 
 func get_move_vector() -> Vector2:
-	# دکمه‌های چپ/راست اولویت دارند (روش ساده و قابل اعتماد)
 	var x := 0.0
 	if move_left:
 		x -= 1.0
@@ -20,7 +28,6 @@ func get_move_vector() -> Vector2:
 	if x != 0.0:
 		return Vector2(x, 0.0)
 
-	# اگر دکمه فشرده نبود، از جوی‌استیک استفاده کن
 	if joystick != null and joystick.has_method("get_output"):
 		return joystick.call("get_output")
 
@@ -30,6 +37,37 @@ func consume_jump() -> bool:
 	var requested := _jump_requested
 	_jump_requested = false
 	return requested
+
+## بازیکن هر فریم این را صدا می‌زند تا مقدار چرخش لمسی را بگیرد
+func consume_look_delta() -> Vector2:
+	var d := _look_delta
+	_look_delta = Vector2.ZERO
+	return d
+
+func _on_look_zone_gui_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed and _look_touch_index == -1:
+			_look_touch_index = touch.index
+			_last_look_pos = touch.position
+		elif not touch.pressed and touch.index == _look_touch_index:
+			_look_touch_index = -1
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		if drag.index == _look_touch_index:
+			var delta := drag.position - _last_look_pos
+			_last_look_pos = drag.position
+			_look_delta += delta * touch_look_sensitivity
+	# پشتیبانی از موس برای تست در ادیتور
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_look_touch_index = 0
+			_last_look_pos = event.position
+		else:
+			_look_touch_index = -1
+	elif event is InputEventMouseMotion and _look_touch_index != -1:
+		var delta := event.relative
+		_look_delta += delta * touch_look_sensitivity
 
 # ——— سیگنال‌های دکمه چپ ———
 func _on_btn_left_button_down() -> void:

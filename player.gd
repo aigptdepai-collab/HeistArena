@@ -13,19 +13,29 @@ var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravi
 var _pitch := 0.0
 
 func _ready() -> void:
-	# برای حالت دسکتاپ موس را قفل می‌کنیم (روی موبایل تأثیری ندارد)
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	# فقط روی دسکتاپ موس را قفل می‌کنیم
+	if DisplayServer.is_touchscreen_available() == false:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-event.relative.x * mouse_sensitivity)
-		_pitch = clampf(_pitch - event.relative.y * mouse_sensitivity, deg_to_rad(-80.0), deg_to_rad(80.0))
-		follow_camera.rotation.x = _pitch
+		_apply_look(-event.relative.x * mouse_sensitivity, -event.relative.y * mouse_sensitivity)
 
 	if event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+
+func _apply_look(yaw: float, pitch_delta: float) -> void:
+	rotate_y(yaw)
+	_pitch = clampf(_pitch + pitch_delta, deg_to_rad(-80.0), deg_to_rad(80.0))
+	follow_camera.rotation.x = _pitch
 
 func _physics_process(delta: float) -> void:
+	# چرخش نگاه با لمس (سمت راست صفحه)
+	if hud != null and hud.has_method("consume_look_delta"):
+		var look := hud.call("consume_look_delta") as Vector2
+		if look != Vector2.ZERO:
+			_apply_look(-look.x, -look.y)
+
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 
@@ -33,7 +43,6 @@ func _physics_process(delta: float) -> void:
 	if hud != null and hud.has_method("get_move_vector"):
 		input_dir = hud.call("get_move_vector")
 
-	# Keyboard controls remain available for testing in the editor.
 	var keyboard_dir := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
 	if keyboard_dir.length_squared() > input_dir.length_squared():
 		input_dir = keyboard_dir
@@ -44,7 +53,6 @@ func _physics_process(delta: float) -> void:
 	elif Input.is_action_just_pressed("ui_accept") and is_on_floor():
 		velocity.y = jump_velocity
 
-	# حرکت نسبت به جهت نگاه بازیکن (اول شخص)
 	var forward := -global_transform.basis.z
 	var right := global_transform.basis.x
 	forward.y = 0.0
