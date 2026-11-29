@@ -9,6 +9,7 @@ var move_right := false
 
 var _look_delta := Vector2.ZERO
 var _look_touch_index := -1
+var _mouse_look_active := false
 var _last_look_pos := Vector2.ZERO
 
 @export var touch_look_sensitivity: float = 0.004
@@ -19,19 +20,18 @@ func _ready() -> void:
 		look_zone.gui_input.connect(_on_look_zone_gui_input)
 
 func get_move_vector() -> Vector2:
-	var x := 0.0
+	var button_x := 0.0
 	if move_left:
-		x -= 1.0
+		button_x -= 1.0
 	if move_right:
-		x += 1.0
+		button_x += 1.0
 
-	if x != 0.0:
-		return Vector2(x, 0.0)
-
+	var joystick_input: Vector2 = Vector2.ZERO
 	if joystick != null and joystick.has_method("get_output"):
-		return joystick.call("get_output")
+		joystick_input = joystick.call("get_output") as Vector2
 
-	return Vector2.ZERO
+	# دکمه‌های چپ و راست و جوی‌استیک با هم ترکیب می‌شوند.
+	return (joystick_input + Vector2(button_x, 0.0)).limit_length(1.0)
 
 func consume_jump() -> bool:
 	var requested := _jump_requested
@@ -60,12 +60,8 @@ func _on_look_zone_gui_input(event: InputEvent) -> void:
 			_look_delta += delta * touch_look_sensitivity
 	# پشتیبانی از موس برای تست در ادیتور
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed:
-			_look_touch_index = 0
-			_last_look_pos = event.position
-		else:
-			_look_touch_index = -1
-	elif event is InputEventMouseMotion and _look_touch_index != -1:
+		_mouse_look_active = event.pressed
+	elif event is InputEventMouseMotion and _mouse_look_active:
 		var mouse_motion := event as InputEventMouseMotion
 		var mouse_delta: Vector2 = mouse_motion.relative
 		_look_delta += mouse_delta * touch_look_sensitivity
