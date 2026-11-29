@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://hud.gd" id="1_hud"]
+[ext_resource type="Script" path="res://joystick_base.gd" id="2_joystick"]
+[ext_resource type="Script" path="res://joystick_knob.gd" id="3_knob"]
+
+[node name="HUD" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+script = ExtResource("1_hud")
+
+[node name="JoystickBase" type="ColorRect" parent="."]
+anchors_preset = 0
+offset_left = 36.0
+offset_top = -216.0
+offset_right = 216.0
+offset_bottom = -36.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+color = Color(0.12, 0.14, 0.19, 0.48)
+script = ExtResource("2_joystick")
+
+[node name="JoystickKnob" type="ColorRect" parent="JoystickBase"]
+offset_right = 72.0
+offset_bottom = 72.0
+color = Color(0.72, 0.78, 0.88, 0.9)
+script = ExtResource("3_knob")
+
+[node name="JumpButton" type="Button" parent="."]
+anchors_preset = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -150.0
+offset_top = -154.0
+offset_right = -38.0
+offset_bottom = -42.0
+text = "JUMP"
+focus_mode = 0
+
+[connection signal="pressed" from="JumpButton" to="." method="_on_jump_button_pressed"]
