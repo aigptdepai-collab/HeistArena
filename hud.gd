@@ -28,7 +28,7 @@ func get_move_vector() -> Vector2:
 
 	var joystick_input: Vector2 = Vector2.ZERO
 	if joystick != null and joystick.has_method("get_output"):
-		joystick_input = joystick.call("get_output") as Vector2
+		joystick_input = joystick.call("get_output")
 
 	# دکمه‌های چپ و راست و جوی‌استیک با هم ترکیب می‌شوند.
 	return (joystick_input + Vector2(button_x, 0.0)).limit_length(1.0)
