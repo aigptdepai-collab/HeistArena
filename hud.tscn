@@ -84,3 +84,36 @@ flat = false
 [connection signal="button_down" from="BtnRight" to="." method="_on_btn_right_button_down"]
 [connection signal="button_up" from="BtnRight" to="." method="_on_btn_right_button_up"]
 [connection signal="pressed" from="JumpButton" to="." method="_on_jump_button_pressed"]
+
+[node name="SprintButton" type="Button" parent="."]
+anchors_preset = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -330.0
+offset_top = -155.0
+offset_right = -190.0
+offset_bottom = -85.0
+focus_mode = 0
+text = "SPRINT"
+flat = false
+
+[node name="CrouchButton" type="Button" parent="."]
+anchors_preset = 0
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -330.0
+offset_top = -75.0
+offset_right = -190.0
+offset_bottom = -5.0
+focus_mode = 0
+text = "CROUCH"
+flat = false
+
+[connection signal="button_down" from="SprintButton" to="." method="_on_sprint_button_down"]
+[connection signal="button_up" from="SprintButton" to="." method="_on_sprint_button_up"]
+[connection signal="button_down" from="CrouchButton" to="." method="_on_crouch_button_down"]
+[connection signal="button_up" from="CrouchButton" to="." method="_on_crouch_button_up"]
