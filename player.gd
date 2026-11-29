@@ -1,7 +1,7 @@
 extends CharacterBody3D
 
-@export var speed: float = 8.0
-@export var jump_velocity: float = 6.5
+@export var speed: float = 6.0
+@export var jump_velocity: float = 5.5
 @export var acceleration: float = 18.0
 @export var deceleration: float = 22.0
 
