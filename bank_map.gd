@@ -482,11 +482,11 @@ func _build_wall_finishes() -> void:
 		for side_z in [-2.18, 2.18]:
 			_add_decor_panel("Classic wall brass vertical moulding", Vector3(-13.91, 3.65, z + side_z), Vector3(0.075, 3.62, 0.075), mat_gold)
 
-	# Real imported GLB sconces with separate warm Godot light sources.
+	# Real imported GLB sconces, mounted slightly proud of the wall with brass hardware.
 	for z in [-8.0, 2.0, 10.0]:
-		_add_wall_sconce_model(Vector3(-13.76, 3.75, z), PI * 0.5)
+		_add_wall_sconce_model(Vector3(-13.94, 3.75, z), PI * 0.5)
 	for z in [-8.0, 2.0, 10.0]:
-		_add_wall_sconce_model(Vector3(13.76, 3.75, z), -PI * 0.5)
+		_add_wall_sconce_model(Vector3(13.94, 3.75, z), -PI * 0.5)
 
 	# EAST WALL — dark security panels, thin amber LED guides and steel seams.
 	for z in [-10.0, -5.0, 0.0, 5.0, 10.0]:
@@ -520,28 +520,58 @@ func _build_wall_finishes() -> void:
 var wall_sconce_scene: PackedScene
 
 func _add_wall_sconce_model(at: Vector3, facing_y: float) -> void:
-	# Imported GLB supplies the detailed fixture; Godot supplies the warm illumination.
+	# The wall plate and brass arm physically bridge the fixture to the marble surface.
 	if wall_sconce_scene == null:
 		wall_sconce_scene = load("res://assets/models/lighting/fantasy-wall-sconce-kit.glb") as PackedScene
 	if wall_sconce_scene == null:
 		push_warning("Wall sconce GLB could not be loaded. Check the imported asset path.")
 		return
 
+	var inward := 1.0 if facing_y > 0.0 else -1.0
+	var mount := Node3D.new()
+	mount.name = "Wall mounted brass sconce assembly"
+	mount.position = at
+	add_child(mount)
+
+	# Backplate sits against the wall; the short arm projects into the room.
+	var backplate := MeshInstance3D.new()
+	backplate.name = "Sconce brass wall backplate"
+	var plate_mesh := BoxMesh.new()
+	plate_mesh.size = Vector3(0.10, 0.58, 0.38)
+	backplate.mesh = plate_mesh
+	backplate.material_override = mat_gold
+	backplate.position = Vector3(inward * 0.015, 0.0, 0.0)
+	mount.add_child(backplate)
+
+	var arm := MeshInstance3D.new()
+	arm.name = "Sconce brass support arm"
+	var arm_mesh := CylinderMesh.new()
+	arm_mesh.top_radius = 0.055
+	arm_mesh.bottom_radius = 0.075
+	arm_mesh.height = 0.34
+	arm.mesh = arm_mesh
+	arm.material_override = mat_gold
+	arm.position = Vector3(inward * 0.20, -0.02, 0.0)
+	arm.rotation.z = PI * 0.5
+	mount.add_child(arm)
+
 	var fixture := wall_sconce_scene.instantiate() as Node3D
 	if fixture == null:
 		push_warning("Wall sconce GLB did not instantiate as Node3D.")
+		mount.queue_free()
 		return
-	fixture.name = "Imported fantasy wall sconce"
-	fixture.position = at
+	fixture.name = "Imported detailed wall sconce fixture"
+	fixture.position = Vector3(inward * 0.34, 0.0, 0.0)
 	fixture.rotation.y = facing_y
-	fixture.scale = Vector3(0.45, 0.45, 0.45)
-	add_child(fixture)
+	fixture.scale = Vector3(0.85, 0.85, 0.85)
+	mount.add_child(fixture)
 
+	# A warm, broader light pool now reaches the floor and nearby marble wall.
 	var warm_light := OmniLight3D.new()
 	warm_light.name = "Warm gold sconce illumination"
-	warm_light.position = at + Vector3(cos(facing_y) * 0.48, 0.0, -sin(facing_y) * 0.48)
-	warm_light.light_color = Color(1.0, 0.72, 0.40)
-	warm_light.light_energy = 0.55
-	warm_light.omni_range = 4.2
+	warm_light.position = at + Vector3(inward * 0.78, -0.08, 0.0)
+	warm_light.light_color = Color(1.0, 0.68, 0.34)
+	warm_light.light_energy = 1.35
+	warm_light.omni_range = 6.0
 	warm_light.shadow_enabled = false
 	add_child(warm_light)
