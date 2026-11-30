@@ -25,6 +25,7 @@ extends CharacterBody3D
 @export var sprint_fov: float = 81.0
 
 @export_group("Character")
+@export var character_scene_path: String = "res://assets/characters/Ty.fbx"
 @export var character_scale: float = 0.01
 @export var character_y_offset: float = -0.9
 @export var show_character_body: bool = true
@@ -35,7 +36,9 @@ var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravi
 @onready var follow_camera: Camera3D = $Camera3D
 @onready var collision_shape: CollisionShape3D = $CollisionShape3D
 @onready var hud: Node = get_node_or_null("../HUD")
-@onready var character_root: Node3D = get_node_or_null("Ty")
+@onready var character_slot: Node3D = get_node_or_null("CharacterSlot")
+
+var character_root: Node3D = null
 
 var _pitch: float = 0.0
 var _standing_camera_position: Vector3
@@ -48,14 +51,12 @@ var _jump_buffer: float = 0.0
 var _coyote_timer: float = 0.0
 var _bob_time: float = 0.0
 
-# ——— Animation ———
 var _anim_player: AnimationPlayer
 var _current_anim: String = ""
 var _anim_map: Dictionary = {}
 var _was_on_floor: bool = true
 const LIB_NAME: String = "loco"
 
-# فایل انیمیشن → نام منطقی
 const ANIM_FILES: Dictionary = {
 	"res://assets/animations/Idle.fbx": "idle",
 	"res://assets/animations/Rifle Idle.fbx": "idle",
@@ -105,11 +106,13 @@ func _ready() -> void:
 	if DisplayServer.is_touchscreen_available() == false:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-	_setup_character()
+	call_deferred("_setup_character")
 
 func _setup_character() -> void:
+	_load_character_model()
+
 	if character_root == null:
-		push_warning("Player: node 'Ty' not found.")
+		push_warning("Player: character model not loaded. Movement still works without it.")
 		return
 
 	character_root.scale = Vector3.ONE * character_scale
@@ -121,13 +124,44 @@ func _setup_character() -> void:
 		_anim_player = AnimationPlayer.new()
 		_anim_player.name = "AnimationPlayer"
 		character_root.add_child(_anim_player)
-		print("Player: created AnimationPlayer on Ty")
+		print("Player: created AnimationPlayer on character")
 
 	if auto_load_animations:
 		_auto_load_animation_fbx()
 
 	_build_anim_map()
 	_play_anim("idle", true)
+
+func _load_character_model() -> void:
+	if character_slot == null:
+		character_slot = Node3D.new()
+		character_slot.name = "CharacterSlot"
+		add_child(character_slot)
+
+	# پاک کردن مدل قبلی
+	for child in character_slot.get_children():
+		child.queue_free()
+
+	if character_scene_path.is_empty() or not ResourceLoader.exists(character_scene_path):
+		push_warning("Character path missing: " + character_scene_path)
+		return
+
+	var packed: Resource = load(character_scene_path)
+	if packed == null or not (packed is PackedScene):
+		push_warning("Could not load character as PackedScene: " + character_scene_path)
+		return
+
+	var inst: Node = (packed as PackedScene).instantiate()
+	if inst == null:
+		return
+
+	character_slot.add_child(inst)
+	if inst is Node3D:
+		character_root = inst as Node3D
+	else:
+		character_root = character_slot
+
+	print("Player: character loaded -> ", character_scene_path)
 
 func _auto_load_animation_fbx() -> void:
 	if _anim_player == null:
@@ -144,13 +178,14 @@ func _auto_load_animation_fbx() -> void:
 
 		var packed: Resource = load(path)
 		if packed == null:
-			push_warning("Could not load: " + path)
+			continue
+
+		if packed is Animation:
+			lib.add_animation(logical, packed as Animation)
+			loaded_count += 1
 			continue
 
 		if not (packed is PackedScene):
-			if packed is Animation:
-				lib.add_animation(logical, packed as Animation)
-				loaded_count += 1
 			continue
 
 		var inst: Node = (packed as PackedScene).instantiate()
@@ -160,10 +195,6 @@ func _auto_load_animation_fbx() -> void:
 			continue
 
 		var anim_list: PackedStringArray = src_player.get_animation_list()
-		if anim_list.is_empty():
-			inst.queue_free()
-			continue
-
 		var best_anim: Animation = null
 		for anim_name in anim_list:
 			var a: Animation = src_player.get_animation(anim_name)
@@ -187,7 +218,7 @@ func _auto_load_animation_fbx() -> void:
 		_anim_player.add_animation_library(LIB_NAME, lib)
 		print("Auto-loaded ", loaded_count, " animations into library '", LIB_NAME, "'")
 	else:
-		push_warning("No animations could be auto-loaded. Open the project once in Godot so FBX files get imported, then run again.")
+		push_warning("No animations auto-loaded. Reimport FBX files in Godot, then run again.")
 
 func _build_anim_map() -> void:
 	_anim_map.clear()
@@ -241,9 +272,6 @@ func _update_animation(direction: Vector3, sprinting: bool) -> void:
 		_play_anim("jump")
 		_was_on_floor = false
 		return
-
-	if not _was_on_floor and on_floor:
-		_was_on_floor = true
 
 	_was_on_floor = on_floor
 
