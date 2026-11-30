@@ -31,6 +31,11 @@ extends CharacterBody3D
 @export var show_character_body: bool = true
 @export var auto_load_animations: bool = false # Enable only after FBX clips are retargeted to Ty skeleton.
 
+@export_group("Animation")
+@export_range(0.0, 0.6, 0.01) var animation_blend_time: float = 0.18
+@export_range(0.5, 1.5, 0.05) var animation_speed_min: float = 0.8
+@export_range(0.5, 1.5, 0.05) var animation_speed_max: float = 1.2
+
 var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 
 @onready var follow_camera: Camera3D = $Camera3D
@@ -249,17 +254,37 @@ func _build_anim_map() -> void:
 	if _anim_map.is_empty():
 		print("Available animations: ", available)
 
+func _get_animation_speed(logical_name: String) -> float:
+	var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
+	var reference_speed: float = walk_speed
+
+	if logical_name == "run":
+		reference_speed = sprint_speed
+	elif logical_name == "crouch_walk":
+		reference_speed = crouch_speed
+	elif logical_name not in ["walk", "walk_back", "strafe_left", "strafe_right"]:
+		return 1.0
+
+	if reference_speed <= 0.01:
+		return 1.0
+
+	return clampf(horizontal_speed / reference_speed, animation_speed_min, animation_speed_max)
+
 func _play_anim(logical_name: String, force: bool = false) -> void:
-	if _anim_player == null:
+	if _anim_player == null or not _anim_map.has(logical_name):
 		return
-	if not _anim_map.has(logical_name):
-		return
+
 	var target: String = str(_anim_map[logical_name])
-	if not force and _current_anim == target and _anim_player.is_playing():
+	if not _anim_player.has_animation(target):
 		return
+
+	var playback_speed: float = _get_animation_speed(logical_name)
+	if not force and _current_anim == target and _anim_player.is_playing():
+		_anim_player.speed_scale = playback_speed
+		return
+
 	_current_anim = target
-	if _anim_player.has_animation(target):
-		_anim_player.play(target)
+	_anim_player.play(target, animation_blend_time, playback_speed)
 
 func _update_animation(direction: Vector3, sprinting: bool) -> void:
 	if _anim_player == null:
