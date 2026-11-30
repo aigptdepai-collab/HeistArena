@@ -17,6 +17,7 @@ var mat_screen: StandardMaterial3D
 func _ready() -> void:
 	_create_materials()
 	_build_outer_shell()
+	_build_wall_finishes()
 	_build_ground_safety_bounds()
 	_build_lobby()
 	_build_vault()
@@ -406,3 +407,67 @@ func _build_premium_architecture() -> void:
 	# Small details on reception and service desks.
 	for x in [-3.0, 0.0, 3.0]:
 		_add_box("Reception desk brass detail", Vector3(x, 1.25, 5.43), Vector3(0.06, 0.48, 0.035), mat_gold, false)
+
+
+func _add_decor_panel(panel_name: String, at: Vector3, dimensions: Vector3, material: Material) -> void:
+	# Decorative geometry has no physics body, keeping mobile collision costs low.
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = panel_name
+	var box := BoxMesh.new()
+	box.size = dimensions
+	mesh_instance.mesh = box
+	mesh_instance.material_override = material
+	mesh_instance.position = at
+	add_child(mesh_instance)
+
+
+func _build_wall_finishes() -> void:
+	# WEST WALL — classic pale stone panels with brass mouldings and warm sconces.
+	for z in [-10.5, -5.0, 0.5, 6.0, 11.0]:
+		_add_decor_panel("Classic wall stone inset", Vector3(-13.965, 3.65, z), Vector3(0.055, 3.55, 4.35), mat_marble)
+		for y in [1.88, 5.42]:
+			_add_decor_panel("Classic wall brass horizontal moulding", Vector3(-13.91, y, z), Vector3(0.075, 0.075, 4.48), mat_gold)
+		for side_z in [-2.18, 2.18]:
+			_add_decor_panel("Classic wall brass vertical moulding", Vector3(-13.91, 3.65, z + side_z), Vector3(0.075, 3.62, 0.075), mat_gold)
+		_add_decor_panel("Classic wall dark inset shadow", Vector3(-13.925, 3.65, z), Vector3(0.025, 2.95, 3.85), mat_wall, false)
+
+	# Warm wall lamps are limited to key points rather than using many real lights.
+	for z in [-8.0, 2.0, 10.0]:
+		_add_decor_panel("Classic sconce brass backplate", Vector3(-13.82, 3.55, z), Vector3(0.12, 0.72, 0.42), mat_gold)
+		_add_decor_panel("Classic sconce glowing diffuser", Vector3(-13.73, 3.55, z), Vector3(0.10, 0.48, 0.20), mat_light)
+		var sconce_light := OmniLight3D.new()
+		sconce_light.name = "Classic wall sconce light"
+		sconce_light.position = Vector3(-13.25, 3.65, z)
+		sconce_light.light_color = Color(1.0, 0.78, 0.48)
+		sconce_light.light_energy = 0.45
+		sconce_light.omni_range = 4.0
+		sconce_light.shadow_enabled = false
+		add_child(sconce_light)
+
+	# EAST WALL — dark security panels, thin amber LED guides and steel seams.
+	for z in [-10.0, -5.0, 0.0, 5.0, 10.0]:
+		_add_decor_panel("Security wall recessed dark panel", Vector3(13.965, 3.7, z), Vector3(0.055, 4.15, 4.55), mat_dark)
+		_add_decor_panel("Security wall upper LED", Vector3(13.91, 5.68, z), Vector3(0.07, 0.055, 4.35), mat_light)
+		_add_decor_panel("Security wall lower metal rail", Vector3(13.91, 1.62, z), Vector3(0.07, 0.10, 4.35), mat_metal)
+		for side_z in [-2.22, 2.22]:
+			_add_decor_panel("Security wall vertical steel seam", Vector3(13.91, 3.7, z + side_z), Vector3(0.07, 4.1, 0.07), mat_metal)
+		_add_decor_panel("Security wall status strip", Vector3(13.89, 3.45, z - 1.72), Vector3(0.06, 0.34, 0.10), mat_screen)
+
+	# NORTH / REAR WALL — industrial concrete and steel around the vault approach.
+	for x in [-10.0, -5.0, 5.0, 10.0]:
+		_add_decor_panel("Industrial wall concrete panel", Vector3(x, 3.75, -13.965), Vector3(4.35, 4.35, 0.055), mat_wall)
+		_add_decor_panel("Industrial wall steel top rail", Vector3(x, 5.98, -13.91), Vector3(4.42, 0.12, 0.07), mat_metal)
+		_add_decor_panel("Industrial wall steel bottom rail", Vector3(x, 1.52, -13.91), Vector3(4.42, 0.14, 0.07), mat_metal)
+		for side_x in [-2.12, 2.12]:
+			_add_decor_panel("Industrial wall vertical reinforcement", Vector3(x + side_x, 3.75, -13.91), Vector3(0.12, 4.45, 0.07), mat_metal)
+		_add_decor_panel("Industrial wall amber warning plate", Vector3(x, 2.05, -13.88), Vector3(0.92, 0.24, 0.08), mat_gold)
+
+	# SOUTH / ENTRANCE RETURNS — warm ribbed timber panels and information screens.
+	for x in [-11.0, 11.0]:
+		_add_decor_panel("Office wall wood backing", Vector3(x, 3.75, 13.965), Vector3(5.85, 4.35, 0.055), mat_dark)
+		for slat_index in range(19):
+			var slat_x := x - 2.72 + float(slat_index) * 0.302
+			_add_decor_panel("Office wall vertical walnut slat", Vector3(slat_x, 3.72, 13.89), Vector3(0.075, 4.15, 0.12), mat_gold if slat_index % 6 == 0 else mat_metal)
+		_add_decor_panel("Office wall display frame", Vector3(x, 4.25, 13.78), Vector3(1.55, 0.92, 0.12), mat_gold)
+		_add_decor_panel("Office wall display screen", Vector3(x, 4.25, 13.70), Vector3(1.34, 0.72, 0.06), mat_screen)
+		_add_decor_panel("Office wall lower brass rail", Vector3(x, 1.52, 13.88), Vector3(5.8, 0.10, 0.10), mat_gold)
