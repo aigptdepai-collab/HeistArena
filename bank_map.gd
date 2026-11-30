@@ -17,6 +17,7 @@ var mat_screen: StandardMaterial3D
 func _ready() -> void:
 	_create_materials()
 	_build_outer_shell()
+	_build_ground_safety_bounds()
 	_build_lobby()
 	_build_vault()
 	_build_security_room()
@@ -278,3 +279,24 @@ func _build_bank_details() -> void:
 	# Ceiling trim gives the large room a more finished architectural frame.
 	_add_box("Front ceiling gold trim", Vector3(0.0, 7.35, 13.2), Vector3(25.0, 0.12, 0.12), mat_gold, false)
 	_add_box("Rear ceiling gold trim", Vector3(0.0, 7.35, -13.2), Vector3(25.0, 0.12, 0.12), mat_gold, false)
+
+
+func _build_ground_safety_bounds() -> void:
+	# Invisible collision-only barriers keep the player on the 60x60 ground.
+	# BankMap is scaled 2x, so these sit just inside the floor's +/-30m edge.
+	var bounds := [
+		{"name": "Ground safety left", "position": Vector3(-14.8, 3.5, 0.0), "size": Vector3(0.2, 6.0, 29.6)},
+		{"name": "Ground safety right", "position": Vector3(14.8, 3.5, 0.0), "size": Vector3(0.2, 6.0, 29.6)},
+		{"name": "Ground safety front", "position": Vector3(0.0, 3.5, 14.8), "size": Vector3(29.6, 6.0, 0.2)},
+		{"name": "Ground safety rear", "position": Vector3(0.0, 3.5, -14.8), "size": Vector3(29.6, 6.0, 0.2)}
+	]
+	for bound in bounds:
+		var body := StaticBody3D.new()
+		body.name = bound["name"]
+		body.position = bound["position"]
+		var collision := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = bound["size"]
+		collision.shape = shape
+		body.add_child(collision)
+		add_child(body)
