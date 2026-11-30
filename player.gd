@@ -24,11 +24,17 @@ extends CharacterBody3D
 @export var camera_bob_amplitude: float = 0.035
 @export var sprint_fov: float = 81.0
 
+@export_group("Character")
+@export var character_scale: float = 0.01
+@export var character_y_offset: float = -0.9
+@export var show_character_body: bool = true
+
 var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 
 @onready var follow_camera: Camera3D = $Camera3D
 @onready var collision_shape: CollisionShape3D = $CollisionShape3D
 @onready var hud: Node = get_node_or_null("../HUD")
+@onready var character_root: Node3D = get_node_or_null("Ty")
 
 var _pitch: float = 0.0
 var _standing_camera_position: Vector3
@@ -40,6 +46,27 @@ var _is_crouched: bool = false
 var _jump_buffer: float = 0.0
 var _coyote_timer: float = 0.0
 var _bob_time: float = 0.0
+
+# ——— Animation ———
+var _anim_player: AnimationPlayer
+var _current_anim: String = ""
+var _anim_map: Dictionary = {}
+var _was_on_floor: bool = true
+
+# نام‌های منطقی → لیست نام‌های ممکن در فایل‌های Mixamo
+const ANIM_CANDIDATES := {
+	"idle": ["Idle", "Rifle Idle", "idle", "Idle.fbx", "mixamo_com"],
+	"walk": ["Walking", "walk", "Walking.fbx", "Walk"],
+	"run": ["Run Forward", "run", "Run", "Run Forward.fbx", "Running"],
+	"walk_back": ["Walking Backwards", "walk_back", "WalkingBackwards"],
+	"strafe_left": ["Strafe Left", "strafe_left", "StrafeLeft", "Left Strafe"],
+	"strafe_right": ["Strafe Right", "strafe_right", "StrafeRight", "Right Strafe"],
+	"crouch_idle": ["Idle Crouching Aiming", "crouch_idle", "Crouching", "Idle Crouching"],
+	"crouch_walk": ["Crouch Walking", "crouch_walk", "Crouched Walking"],
+	"jump": ["Rifle Jump", "jump", "Jump", "Rifle Jump.fbx"],
+	"death": ["Death", "death"],
+	"hit": ["Hit Reaction", "hit", "Hit"],
+}
 
 func _ready() -> void:
 	_standing_camera_position = follow_camera.position
@@ -53,6 +80,117 @@ func _ready() -> void:
 
 	if DisplayServer.is_touchscreen_available() == false:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+	_setup_character()
+
+func _setup_character() -> void:
+	if character_root == null:
+		push_warning("Player: node 'Ty' not found. Character model will not appear.")
+		return
+
+	# مقیاس و جای‌گذاری مدل Mixamo (معمولاً سانتی‌متر است)
+	character_root.scale = Vector3.ONE * character_scale
+	character_root.position = Vector3(0.0, character_y_offset, 0.0)
+	# Mixamo معمولاً رو به +Z است؛ اگر پشت به دوربین بود این خط را فعال کن:
+	# character_root.rotation_degrees.y = 180.0
+
+	character_root.visible = show_character_body
+
+	_anim_player = character_root.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if _anim_player == null:
+		push_warning("Player: AnimationPlayer not found under Ty. Import the FBX with animations in Godot.")
+		return
+
+	_build_anim_map()
+	_play_anim("idle", true)
+
+func _build_anim_map() -> void:
+	_anim_map.clear()
+	if _anim_player == null:
+		return
+
+	var available: PackedStringArray = _anim_player.get_animation_list()
+	for logical_name in ANIM_CANDIDATES.keys():
+		var candidates: Array = ANIM_CANDIDATES[logical_name]
+		for candidate in candidates:
+			# تطبیق دقیق یا شامل بودن نام
+			for anim_name in available:
+				var anim_str := String(anim_name)
+				if anim_str == candidate or anim_str.to_lower().contains(String(candidate).to_lower()):
+					_anim_map[logical_name] = anim_str
+					break
+			if _anim_map.has(logical_name):
+				break
+
+	print("Player animations mapped: ", _anim_map)
+	if _anim_map.is_empty():
+		print("Available animations on character: ", available)
+
+func _play_anim(logical_name: String, force: bool = false) -> void:
+	if _anim_player == null:
+		return
+	if not _anim_map.has(logical_name):
+		return
+	var target: String = _anim_map[logical_name]
+	if not force and _current_anim == target and _anim_player.is_playing():
+		return
+	_current_anim = target
+	if _anim_player.has_animation(target):
+		_anim_player.play(target)
+
+func _update_animation(direction: Vector3, sprinting: bool) -> void:
+	if _anim_player == null:
+		return
+
+	var on_floor := is_on_floor()
+	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+
+	# پرش / هوا
+	if not on_floor:
+		_play_anim("jump")
+		_was_on_floor = false
+		return
+
+	# لحظه فرود
+	if not _was_on_floor and on_floor:
+		_was_on_floor = true
+
+	_was_on_floor = on_floor
+
+	if horizontal_speed < 0.15 or direction == Vector3.ZERO:
+		if _is_crouched:
+			_play_anim("crouch_idle")
+		else:
+			_play_anim("idle")
+		return
+
+	# جهت حرکت نسبت به نگاه بازیکن
+	var local_dir := global_transform.basis.inverse() * direction
+	var forward_amount := -local_dir.z
+	var right_amount := local_dir.x
+
+	if _is_crouched:
+		_play_anim("crouch_walk")
+		return
+
+	# عقب
+	if forward_amount < -0.45:
+		_play_anim("walk_back")
+		return
+
+	# استراف
+	if absf(right_amount) > absf(forward_amount) and absf(right_amount) > 0.4:
+		if right_amount > 0.0:
+			_play_anim("strafe_right")
+		else:
+			_play_anim("strafe_left")
+		return
+
+	# دویدن یا راه رفتن
+	if sprinting:
+		_play_anim("run")
+	else:
+		_play_anim("walk")
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -116,6 +254,7 @@ func _physics_process(delta: float) -> void:
 
 	move_and_slide()
 	_update_camera_motion(delta, direction, sprint_requested)
+	_update_animation(direction, sprint_requested)
 
 func _update_look() -> void:
 	if hud != null and hud.has_method("consume_look_delta"):

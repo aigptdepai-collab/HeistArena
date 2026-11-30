@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://player.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://hud.tscn" id="2_hud"]
+[ext_resource type="PackedScene" path="res://assets/characters/Ty.fbx" id="3_ty"]
 
 [sub_resource type="BoxMesh" id="FloorMesh"]
 size = Vector3(30, 1, 30)
@@ -12,10 +13,6 @@ size = Vector3(30, 1, 30)
 [sub_resource type="StandardMaterial3D" id="FloorMaterial"]
 albedo_color = Color(0.12, 0.16, 0.19, 1)
 roughness = 0.92
-
-[sub_resource type="CapsuleMesh" id="PlayerMesh"]
-radius = 0.45
-height = 1.8
 
 [sub_resource type="CapsuleShape3D" id="PlayerShape"]
 radius = 0.45
@@ -33,12 +30,8 @@ material_override = SubResource("FloorMaterial")
 shape = SubResource("FloorShape")
 
 [node name="Player" type="CharacterBody3D" parent="."]
-position = Vector3(0, 1.5, 0)
+position = Vector3(0, 1.0, 0)
 script = ExtResource("1_player")
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Player"]
-mesh = SubResource("PlayerMesh")
-visible = false
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
 shape = SubResource("PlayerShape")
@@ -46,6 +39,9 @@ shape = SubResource("PlayerShape")
 [node name="Camera3D" type="Camera3D" parent="Player"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
 current = true
+
+[node name="Ty" parent="Player" instance=ExtResource("3_ty")]
+transform = Transform3D(0.01, 0, 0, 0, 0.01, 0, 0, 0, 0.01, 0, -0.9, 0)
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 rotation_degrees = Vector3(-55, -30, 0)
