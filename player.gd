@@ -53,10 +53,10 @@ var _anim_player: AnimationPlayer
 var _current_anim: String = ""
 var _anim_map: Dictionary = {}
 var _was_on_floor: bool = true
-const LIB_NAME := "loco"
+const LIB_NAME: String = "loco"
 
 # فایل انیمیشن → نام منطقی
-const ANIM_FILES := {
+const ANIM_FILES: Dictionary = {
 	"res://assets/animations/Idle.fbx": "idle",
 	"res://assets/animations/Rifle Idle.fbx": "idle",
 	"res://assets/animations/Walking.fbx": "walk",
@@ -75,7 +75,7 @@ const ANIM_FILES := {
 	"res://assets/animations/Rifle Aiming Idle.fbx": "aim",
 }
 
-const ANIM_CANDIDATES := {
+const ANIM_CANDIDATES: Dictionary = {
 	"idle": ["idle", "Idle", "Rifle Idle", "mixamo"],
 	"walk": ["walk", "Walking", "Walk"],
 	"run": ["run", "Run Forward", "Running", "Run"],
@@ -118,7 +118,6 @@ func _setup_character() -> void:
 
 	_anim_player = character_root.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if _anim_player == null:
-		# اگر کاراکتر AnimationPlayer نداشت، یکی می‌سازیم
 		_anim_player = AnimationPlayer.new()
 		_anim_player.name = "AnimationPlayer"
 		character_root.add_child(_anim_player)
@@ -130,28 +129,27 @@ func _setup_character() -> void:
 	_build_anim_map()
 	_play_anim("idle", true)
 
-## انیمیشن‌ها را از فایل‌های FBX می‌خواند و داخل AnimationPlayer کاراکتر می‌ریزد
 func _auto_load_animation_fbx() -> void:
 	if _anim_player == null:
 		return
 
-	var lib := AnimationLibrary.new()
-	var loaded_count := 0
+	var lib: AnimationLibrary = AnimationLibrary.new()
+	var loaded_count: int = 0
 
-	for path in ANIM_FILES.keys():
-		var logical: String = ANIM_FILES[path]
+	for path_variant in ANIM_FILES.keys():
+		var path: String = str(path_variant)
+		var logical: String = str(ANIM_FILES[path_variant])
 		if not ResourceLoader.exists(path):
 			continue
 
-		var packed = load(path)
+		var packed: Resource = load(path)
 		if packed == null:
 			push_warning("Could not load: " + path)
 			continue
 
 		if not (packed is PackedScene):
-			# بعضی نسخه‌های ایمپورت ممکن است مستقیم Animation بدهند
 			if packed is Animation:
-				lib.add_animation(logical, packed)
+				lib.add_animation(logical, packed as Animation)
 				loaded_count += 1
 			continue
 
@@ -166,18 +164,15 @@ func _auto_load_animation_fbx() -> void:
 			inst.queue_free()
 			continue
 
-		# معمولاً یک کلیپ اصلی داخل فایل Mixamo هست
 		var best_anim: Animation = null
 		for anim_name in anim_list:
 			var a: Animation = src_player.get_animation(anim_name)
-			if a and a.get_track_count() > 0:
-				# ترجیح به کلیپ طولانی‌تر (معمولاً همان انیمیشن اصلی است)
+			if a != null and a.get_track_count() > 0:
 				if best_anim == null or a.length > best_anim.length:
 					best_anim = a
 
 		if best_anim != null:
 			var copied: Animation = best_anim.duplicate(true) as Animation
-			# لوپ برای انیمیشن‌های حرکتی
 			if logical in ["idle", "walk", "run", "walk_back", "strafe_left", "strafe_right", "crouch_idle", "crouch_walk", "aim"]:
 				copied.loop_mode = Animation.LOOP_LINEAR
 			lib.add_animation(logical, copied)
@@ -187,7 +182,6 @@ func _auto_load_animation_fbx() -> void:
 		inst.queue_free()
 
 	if loaded_count > 0:
-		# کتابخانه قبلی هم‌نام را جایگزین کن
 		if _anim_player.has_animation_library(LIB_NAME):
 			_anim_player.remove_animation_library(LIB_NAME)
 		_anim_player.add_animation_library(LIB_NAME, lib)
@@ -201,19 +195,20 @@ func _build_anim_map() -> void:
 		return
 
 	var available: PackedStringArray = _anim_player.get_animation_list()
-	for logical_name in ANIM_CANDIDATES.keys():
-		# اول نام دقیق کتابخانه: loco/idle
-		var lib_path := LIB_NAME + "/" + logical_name
+	for logical_variant in ANIM_CANDIDATES.keys():
+		var logical_name: String = str(logical_variant)
+		var lib_path: String = LIB_NAME + "/" + logical_name
 		if _anim_player.has_animation(lib_path):
 			_anim_map[logical_name] = lib_path
 			continue
 
-		var candidates: Array = ANIM_CANDIDATES[logical_name]
-		for candidate in candidates:
+		var candidates: Array = ANIM_CANDIDATES[logical_variant]
+		for candidate_variant in candidates:
+			var candidate: String = str(candidate_variant)
 			for anim_name in available:
-				var anim_str := String(anim_name)
+				var anim_str: String = str(anim_name)
 				if anim_str == candidate or anim_str.get_file() == candidate \
-					or anim_str.to_lower().contains(String(candidate).to_lower()):
+					or anim_str.to_lower().contains(candidate.to_lower()):
 					_anim_map[logical_name] = anim_str
 					break
 			if _anim_map.has(logical_name):
@@ -228,7 +223,7 @@ func _play_anim(logical_name: String, force: bool = false) -> void:
 		return
 	if not _anim_map.has(logical_name):
 		return
-	var target: String = _anim_map[logical_name]
+	var target: String = str(_anim_map[logical_name])
 	if not force and _current_anim == target and _anim_player.is_playing():
 		return
 	_current_anim = target
@@ -239,8 +234,8 @@ func _update_animation(direction: Vector3, sprinting: bool) -> void:
 	if _anim_player == null:
 		return
 
-	var on_floor := is_on_floor()
-	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
+	var on_floor: bool = is_on_floor()
+	var horizontal_speed: float = Vector2(velocity.x, velocity.z).length()
 
 	if not on_floor:
 		_play_anim("jump")
@@ -259,9 +254,9 @@ func _update_animation(direction: Vector3, sprinting: bool) -> void:
 			_play_anim("idle")
 		return
 
-	var local_dir := global_transform.basis.inverse() * direction
-	var forward_amount := -local_dir.z
-	var right_amount := local_dir.x
+	var local_dir: Vector3 = global_transform.basis.inverse() * direction
+	var forward_amount: float = -local_dir.z
+	var right_amount: float = local_dir.x
 
 	if _is_crouched:
 		_play_anim("crouch_walk")
@@ -285,7 +280,8 @@ func _update_animation(direction: Vector3, sprinting: bool) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_apply_look(-event.relative.x * mouse_sensitivity, -event.relative.y * mouse_sensitivity)
+		var mouse_motion: InputEventMouseMotion = event as InputEventMouseMotion
+		_apply_look(-mouse_motion.relative.x * mouse_sensitivity, -mouse_motion.relative.y * mouse_sensitivity)
 
 	if event.is_action_pressed("ui_cancel"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
