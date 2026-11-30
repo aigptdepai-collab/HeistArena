@@ -475,9 +475,12 @@ func _add_decor_panel(panel_name: String, at: Vector3, dimensions: Vector3, mate
 
 
 func _build_wall_finishes() -> void:
-	# WEST WALL — classic pale stone panels with brass mouldings and warm sconces.
+	# WEST WALL — one continuous full-height real PBR marble surface.
+	# This replaces the five small inset panels so the stone pattern covers the whole wall.
+	_add_decor_panel("Full west wall natural marble cladding", Vector3(-13.965, 4.0, 0.0), Vector3(0.045, 6.9, 28.0), mat_wall_marble)
+
+	# Keep fine brass architectural framing over the continuous marble surface.
 	for z in [-10.5, -5.0, 0.5, 6.0, 11.0]:
-		_add_decor_panel("Classic wall stone inset", Vector3(-13.955, 3.65, z), Vector3(0.035, 3.55, 4.35), mat_wall_marble)
 		for y in [1.88, 5.42]:
 			_add_decor_panel("Classic wall brass horizontal moulding", Vector3(-13.91, y, z), Vector3(0.075, 0.075, 4.48), mat_gold)
 		for side_z in [-2.18, 2.18]:
