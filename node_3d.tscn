@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://player.gd" id="1_player"]
 [ext_resource type="PackedScene" path="res://hud.tscn" id="2_hud"]
+[ext_resource type="Script" path="res://bank_map.gd" id="3_bank"]
 
 [sub_resource type="BoxMesh" id="FloorMesh"]
 size = Vector3(30, 1, 30)
@@ -37,6 +38,9 @@ material_override = SubResource("FloorMaterial")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Floor"]
 shape = SubResource("FloorShape")
+
+[node name="BankMap" type="Node3D" parent="."]
+script = ExtResource("3_bank")
 
 [node name="Player" type="CharacterBody3D" parent="."]
 position = Vector3(0, 1.0, 0)
