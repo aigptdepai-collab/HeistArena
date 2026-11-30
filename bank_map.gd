@@ -13,6 +13,10 @@ var mat_glass: StandardMaterial3D
 var mat_metal: StandardMaterial3D
 var mat_light: StandardMaterial3D
 var mat_screen: StandardMaterial3D
+var mat_wall_marble: ShaderMaterial
+var mat_walnut: ShaderMaterial
+var mat_concrete: ShaderMaterial
+var mat_security: ShaderMaterial
 
 func _ready() -> void:
 	_create_materials()
@@ -44,6 +48,57 @@ func _create_materials() -> void:
 	mat_screen.emission_enabled = true
 	mat_screen.emission = Color(0.02, 0.5, 0.7)
 	mat_screen.emission_energy_multiplier = 1.8
+	mat_wall_marble = _surface_shader("""
+shader_type spatial;
+void fragment() {
+	vec2 p = UV * vec2(3.0, 1.6);
+	float n = sin(p.x * 8.0 + sin(p.y * 5.0) * 2.2 + sin(p.x * 2.0 + p.y * 3.0));
+	float vein = smoothstep(0.82, 0.96, abs(n));
+	float fine_vein = smoothstep(0.94, 0.995, abs(sin(p.x * 23.0 + sin(p.y * 11.0) * 2.0)));
+	vec3 stone = vec3(0.72, 0.73, 0.75) - vein * vec3(0.20, 0.19, 0.17) - fine_vein * 0.07;
+	ALBEDO = stone;
+	ROUGHNESS = 0.24;
+	METALLIC = 0.04;
+}
+""")
+	mat_walnut = _surface_shader("""
+shader_type spatial;
+void fragment() {
+	vec2 p = UV * vec2(2.0, 18.0);
+	float grain = sin(p.y * 2.8 + sin(p.x * 8.0 + p.y) * 0.8) * 0.5 + 0.5;
+	float lines = smoothstep(0.78, 0.96, grain);
+	vec3 wood = mix(vec3(0.19, 0.075, 0.035), vec3(0.38, 0.17, 0.075), grain * 0.72);
+	wood -= lines * 0.10;
+	ALBEDO = wood;
+	ROUGHNESS = 0.42;
+}
+""")
+	mat_concrete = _surface_shader("""
+shader_type spatial;
+void fragment() {
+	float grain = fract(sin(dot(floor(UV * 180.0), vec2(12.9898,78.233))) * 43758.5453);
+	float stains = sin(UV.x * 34.0 + sin(UV.y * 17.0) * 2.0) * 0.035;
+	ALBEDO = vec3(0.34, 0.36, 0.38) + vec3((grain - 0.5) * 0.10 + stains);
+	ROUGHNESS = 0.88;
+}
+""")
+	mat_security = _surface_shader("""
+shader_type spatial;
+void fragment() {
+	float brushed = sin(UV.y * 420.0) * 0.025;
+	float panel = 0.035 + brushed;
+	ALBEDO = vec3(panel, panel * 1.15, panel * 1.35);
+	METALLIC = 0.62;
+	ROUGHNESS = 0.31;
+}
+""")
+
+func _surface_shader(source: String) -> ShaderMaterial:
+	var shader := Shader.new()
+	shader.code = source
+	var result := ShaderMaterial.new()
+	result.shader = shader
+	return result
 
 func _material(color: Color, rough: float, metal: float = 0.0) -> StandardMaterial3D:
 	var result := StandardMaterial3D.new()
@@ -424,12 +479,11 @@ func _add_decor_panel(panel_name: String, at: Vector3, dimensions: Vector3, mate
 func _build_wall_finishes() -> void:
 	# WEST WALL — classic pale stone panels with brass mouldings and warm sconces.
 	for z in [-10.5, -5.0, 0.5, 6.0, 11.0]:
-		_add_decor_panel("Classic wall stone inset", Vector3(-13.965, 3.65, z), Vector3(0.055, 3.55, 4.35), mat_marble)
+		_add_decor_panel("Classic wall stone inset", Vector3(-13.955, 3.65, z), Vector3(0.035, 3.55, 4.35), mat_wall_marble)
 		for y in [1.88, 5.42]:
 			_add_decor_panel("Classic wall brass horizontal moulding", Vector3(-13.91, y, z), Vector3(0.075, 0.075, 4.48), mat_gold)
 		for side_z in [-2.18, 2.18]:
 			_add_decor_panel("Classic wall brass vertical moulding", Vector3(-13.91, 3.65, z + side_z), Vector3(0.075, 3.62, 0.075), mat_gold)
-		_add_decor_panel("Classic wall dark inset shadow", Vector3(-13.925, 3.65, z), Vector3(0.025, 2.95, 3.85), mat_wall)
 
 	# Warm wall lamps are limited to key points rather than using many real lights.
 	for z in [-8.0, 2.0, 10.0]:
@@ -446,7 +500,7 @@ func _build_wall_finishes() -> void:
 
 	# EAST WALL — dark security panels, thin amber LED guides and steel seams.
 	for z in [-10.0, -5.0, 0.0, 5.0, 10.0]:
-		_add_decor_panel("Security wall recessed dark panel", Vector3(13.965, 3.7, z), Vector3(0.055, 4.15, 4.55), mat_dark)
+		_add_decor_panel("Security wall recessed dark panel", Vector3(13.955, 3.7, z), Vector3(0.035, 4.15, 4.55), mat_security)
 		_add_decor_panel("Security wall upper LED", Vector3(13.91, 5.68, z), Vector3(0.07, 0.055, 4.35), mat_light)
 		_add_decor_panel("Security wall lower metal rail", Vector3(13.91, 1.62, z), Vector3(0.07, 0.10, 4.35), mat_metal)
 		for side_z in [-2.22, 2.22]:
@@ -455,7 +509,7 @@ func _build_wall_finishes() -> void:
 
 	# NORTH / REAR WALL — industrial concrete and steel around the vault approach.
 	for x in [-10.0, -5.0, 5.0, 10.0]:
-		_add_decor_panel("Industrial wall concrete panel", Vector3(x, 3.75, -13.965), Vector3(4.35, 4.35, 0.055), mat_wall)
+		_add_decor_panel("Industrial wall concrete panel", Vector3(x, 3.75, -13.955), Vector3(4.35, 4.35, 0.035), mat_concrete)
 		_add_decor_panel("Industrial wall steel top rail", Vector3(x, 5.98, -13.91), Vector3(4.42, 0.12, 0.07), mat_metal)
 		_add_decor_panel("Industrial wall steel bottom rail", Vector3(x, 1.52, -13.91), Vector3(4.42, 0.14, 0.07), mat_metal)
 		for side_x in [-2.12, 2.12]:
@@ -464,10 +518,10 @@ func _build_wall_finishes() -> void:
 
 	# SOUTH / ENTRANCE RETURNS — warm ribbed timber panels and information screens.
 	for x in [-11.0, 11.0]:
-		_add_decor_panel("Office wall wood backing", Vector3(x, 3.75, 13.965), Vector3(5.85, 4.35, 0.055), mat_dark)
+		_add_decor_panel("Office wall wood backing", Vector3(x, 3.75, 13.955), Vector3(5.85, 4.35, 0.035), mat_walnut)
 		for slat_index in range(19):
 			var slat_x := x - 2.72 + float(slat_index) * 0.302
-			_add_decor_panel("Office wall vertical walnut slat", Vector3(slat_x, 3.72, 13.89), Vector3(0.075, 4.15, 0.12), mat_gold if slat_index % 6 == 0 else mat_metal)
+			_add_decor_panel("Office wall vertical walnut slat", Vector3(slat_x, 3.72, 13.885), Vector3(0.075, 4.15, 0.10), mat_walnut)
 		_add_decor_panel("Office wall display frame", Vector3(x, 4.25, 13.78), Vector3(1.55, 0.92, 0.12), mat_gold)
 		_add_decor_panel("Office wall display screen", Vector3(x, 4.25, 13.70), Vector3(1.34, 0.72, 0.06), mat_screen)
 		_add_decor_panel("Office wall lower brass rail", Vector3(x, 1.52, 13.88), Vector3(5.8, 0.10, 0.10), mat_gold)
