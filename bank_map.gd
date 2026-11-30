@@ -24,6 +24,7 @@ func _ready() -> void:
 	_build_side_rooms()
 	_build_central_floor_design()
 	_build_bank_details()
+	_build_premium_architecture()
 	_build_lighting()
 
 func _create_materials() -> void:
@@ -300,3 +301,35 @@ func _build_ground_safety_bounds() -> void:
 		collision.shape = shape
 		body.add_child(collision)
 		add_child(body)
+
+
+func _build_premium_architecture() -> void:
+	# Architectural wall panels and polished metal reveals.
+	for side in [-1.0, 1.0]:
+		var x: float = side * 13.94
+		for z in [-10.0, -5.0, 0.0, 5.0, 10.0]:
+			_add_box("Wall panel vertical gold reveal", Vector3(x, 3.4, z), Vector3(0.055, 4.8, 0.055), mat_gold, false)
+		_add_box("Wall panel lower rail", Vector3(x, 1.25, 0.0), Vector3(0.06, 0.08, 27.0), mat_gold, false)
+		_add_box("Wall panel upper rail", Vector3(x, 6.2, 0.0), Vector3(0.06, 0.08, 27.0), mat_gold, false)
+
+	# Decorative ceiling coffers: recessed dark frames with warm luminous centers.
+	for x in [-9.0, -3.0, 3.0, 9.0]:
+		for z in [-9.0, -3.0, 3.0, 9.0]:
+			_add_box("Ceiling coffer dark border", Vector3(x, 7.38, z), Vector3(4.8, 0.10, 4.8), mat_metal, false)
+			_add_box("Ceiling coffer inset", Vector3(x, 7.31, z), Vector3(4.25, 0.035, 4.25), mat_light, false)
+			_add_box("Ceiling coffer inner dark", Vector3(x, 7.275, z), Vector3(3.75, 0.025, 3.75), mat_dark, false)
+
+	# Slim gold framing around the vault approach.
+	for x in [-3.15, 3.15]:
+		_add_box("Vault entrance gold upright", Vector3(x, 3.3, -7.08), Vector3(0.12, 6.0, 0.16), mat_gold, false)
+	_add_box("Vault entrance gold header", Vector3(0.0, 6.25, -7.08), Vector3(6.4, 0.14, 0.16), mat_gold, false)
+
+	# Wall sconces add visual rhythm without blocking player movement.
+	for x in [-13.7, 13.7]:
+		for z in [-9.0, -3.0, 3.0, 9.0]:
+			_add_box("Wall sconce dark mount", Vector3(x, 4.2, z), Vector3(0.18, 0.65, 0.32), mat_dark, false)
+			_add_box("Wall sconce warm diffuser", Vector3(x * 0.995, 4.2, z), Vector3(0.20, 0.42, 0.18), mat_light, false)
+
+	# Small details on reception and service desks.
+	for x in [-3.0, 0.0, 3.0]:
+		_add_box("Reception desk brass detail", Vector3(x, 1.25, 5.43), Vector3(0.06, 0.48, 0.035), mat_gold, false)
