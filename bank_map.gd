@@ -216,8 +216,8 @@ func _build_entrance_door() -> void:
 		handle_mesh.radial_segments = 20
 		handle.mesh = handle_mesh
 		handle.material_override = mat_gold
-		handle.position = Vector3(frame_x + side * (leaf_width * 0.5 - 0.22), leaf_center_y, -0.13)
-		handle.rotation.z = PI * 0.5
+		handle.position = Vector3(frame_x - side * (leaf_width * 0.5 - 0.22), leaf_center_y, -0.13)
+		handle.rotation.z = 0.0
 		hinge.add_child(handle)
 
 		for mount_y in [leaf_center_y - 0.52, leaf_center_y + 0.52]:
