@@ -48,6 +48,9 @@ shape = SubResource("PlayerShape")
 [node name="Camera3D" type="Camera3D" parent="Player"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
 current = true
+near = 0.1
+far = 250.0
+fov = 75.0
 
 [node name="CharacterSlot" type="Node3D" parent="Player"]
 
