@@ -2,38 +2,28 @@
 
 Main character model: **Ty.fbx** (Mixamo)
 
-## Import steps in Godot 4
+## Import Ty in Godot 4.7.2
 
 1. Select `assets/characters/Ty.fbx` in the FileSystem dock.
-2. In the Import dock:
-   - **Import As**: Scene
-   - Enable **Animation** if available
-   - Click **Reimport**
-3. Double-click `Ty.fbx` to open it as a scene and check that it has:
-   - `Skeleton3D`
-   - `AnimationPlayer` (may only contain T-Pose at first)
+2. Open the **Import** dock and then **Advanced Import Settings**.
+3. Select the **Skeleton3D** node.
+4. Under **Retarget**, create a **BoneMap** and choose **SkeletonProfileHumanoid**.
+5. Check the humanoid bone mapping. Resolve missing or red/magenta required bones.
+6. Under **Bone Renamer**, enable **Rename Bones** and **Unique Node**.
+7. Set the unique skeleton name to exactly **GeneralSkeleton**. Use this same name for every Mixamo animation FBX in `assets/animations/`.
+8. Under **Rest Fixer**, use **Overwrite Axis** for a standard Mixamo T-pose model. Enable **Normalize Position Tracks**.
+9. Apply and **Reimport**. Open the imported Ty scene and confirm it contains a visible mesh, a `Skeleton3D`, and an `AnimationPlayer`.
 
-## Adding animation FBX files
+## Scale and placement
 
-Your locomotion clips are in `assets/animations/` (Without Skin).
+The player script currently uses `character_scale = 1.0` because that is the value at which Ty became visible in the current project. Do not change it back to 0.01 without checking the imported model size in the running scene.
 
-### Recommended workflow
+## Animation compatibility
 
-1. Open the imported `Ty` scene (or create `ty_player.tscn` from it).
-2. Select the `AnimationPlayer` node.
-3. For each animation FBX (Idle, Walking, Run Forward, ...):
-   - In Godot 4.2+: use **Animation → Manage Animations / Animation Library**
-   - Or import each anim FBX as a scene, copy its animation into an `AnimationLibrary`, and assign that library to Ty's AnimationPlayer.
-4. Rename clips if needed so names contain keywords like:
-   - `Idle`, `Walking`, `Run Forward`, `Crouch Walking`, `Rifle Jump`, `Strafe Left`, `Strafe Right`, `Walking Backwards`
+The separate Mixamo FBX clips are not safe to play on Ty until both Ty and every clip use the same humanoid BoneMap and the same unique skeleton name (**GeneralSkeleton**). Follow `assets/animations/README.md`.
 
-`player.gd` automatically maps these names to movement states.
-
-## Scale
-
-Mixamo models are in centimeters. The player script applies `scale = 0.01` by default.
+In `player.gd`, `auto_load_animations` remains disabled until the retargeted clips have been previewed successfully. After that check, it can be enabled.
 
 ## First-person note
 
-The camera is first-person. The body is visible for testing animations.
-If the head clips the camera, lower `character_y_offset` or hide the head mesh later.
+The camera is first-person. The body is visible for testing animation quality. If the head clips into the camera, adjust the camera/body presentation separately after the skeleton and animations are working.
