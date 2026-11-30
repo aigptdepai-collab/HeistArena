@@ -29,7 +29,7 @@ extends CharacterBody3D
 @export var character_scale: float = 1.0
 @export var character_y_offset: float = -0.9
 @export var show_character_body: bool = true
-@export var auto_load_animations: bool = true
+@export var auto_load_animations: bool = false # Enable only after FBX clips are retargeted to Ty skeleton.
 
 var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 
