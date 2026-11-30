@@ -22,6 +22,7 @@ func _ready() -> void:
 	_create_materials()
 	_build_outer_shell()
 	_build_entrance_door()
+	_build_imported_entrance_models()
 	_build_wall_finishes()
 	_build_ground_safety_bounds()
 	_build_lobby()
@@ -232,6 +233,46 @@ func _build_entrance_door() -> void:
 	# A dark stone threshold and fine brass floor strip finish the doorway.
 	_add_box("Entrance polished stone threshold", Vector3(0.0, 0.57, 14.12), Vector3(4.55, 0.12, 0.48), mat_marble, false)
 	_add_box("Entrance brass threshold inlay", Vector3(0.0, 0.64, 13.91), Vector3(4.45, 0.025, 0.045), mat_gold, false)
+
+
+func _build_imported_entrance_models() -> void:
+	# Imported entrance assets are kept as separate scene instances.
+	# The original central doors remain as a safe fallback until the first visual test.
+	var revolving_scene := load("res://assets/models/doors/revolving-door.glb") as PackedScene
+	var double_scene := load("res://assets/models/doors/glazed-french-double-door.glb") as PackedScene
+
+	if revolving_scene == null:
+		push_warning("Revolving door asset failed to load: assets/models/doors/revolving-door.glb")
+	else:
+		var revolving := revolving_scene.instantiate() as Node3D
+		if revolving != null:
+			revolving.name = "Imported luxury revolving glass entrance"
+			revolving.position = Vector3(-3.75, 0.62, 14.02)
+			revolving.scale = Vector3(1.35, 1.35, 1.35)
+			revolving.rotation.y = PI
+			add_child(revolving)
+		else:
+			push_warning("Revolving door root is not a Node3D.")
+
+	if double_scene == null:
+		push_warning("Double glass door asset failed to load: assets/models/doors/glazed-french-double-door.glb")
+	else:
+		var double_door := double_scene.instantiate() as Node3D
+		if double_door != null:
+			double_door.name = "Imported luxury double glass entrance"
+			double_door.position = Vector3(3.75, 0.62, 14.02)
+			double_door.scale = Vector3(1.35, 1.35, 1.35)
+			double_door.rotation.y = PI
+			add_child(double_door)
+		else:
+			push_warning("Double glass door root is not a Node3D.")
+
+	# Matching gold architectural portal accents frame both imported entrances.
+	for x in [-3.75, 3.75]:
+		_add_box("Imported entrance gold header", Vector3(x, 6.35, 13.82), Vector3(4.35, 0.16, 0.18), mat_gold, false)
+		for side in [-1.0, 1.0]:
+			_add_box("Imported entrance gold vertical reveal", Vector3(x + side * 2.08, 3.45, 13.82), Vector3(0.12, 5.65, 0.18), mat_gold, false)
+		_add_box("Imported entrance polished marble sill", Vector3(x, 0.59, 14.02), Vector3(4.15, 0.12, 0.55), mat_marble, false)
 
 func _build_lobby() -> void:
 	# Four classical marble columns: round shafts, layered plinths, fluted details and capitals.
