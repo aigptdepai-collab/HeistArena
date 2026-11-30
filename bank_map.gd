@@ -20,6 +20,9 @@ func _ready() -> void:
 	_build_lobby()
 	_build_vault()
 	_build_security_room()
+	_build_side_rooms()
+	_build_central_floor_design()
+	_build_bank_details()
 	_build_lighting()
 
 func _create_materials() -> void:
@@ -176,3 +179,102 @@ func _build_lighting() -> void:
 			lamp.omni_range = 9.0
 			lamp.shadow_enabled = false
 			add_child(lamp)
+
+
+func _build_side_rooms() -> void:
+	# Left wing: two compact office / records rooms, with clear door openings.
+	_add_box("Left office outer partition", Vector3(-12.2, 2.8, -1.0), Vector3(0.25, 5.2, 8.0), mat_wall)
+	_add_box("Left office inner partition", Vector3(-7.3, 2.8, -1.0), Vector3(0.25, 5.2, 8.0), mat_wall)
+	_add_box("Left office rear wall", Vector3(-9.75, 2.8, -5.0), Vector3(5.0, 5.2, 0.25), mat_wall)
+	_add_box("Left office front wall A", Vector3(-11.1, 2.8, 3.0), Vector3(2.3, 5.2, 0.25), mat_wall)
+	_add_box("Left office front wall B", Vector3(-8.4, 2.8, 3.0), Vector3(2.2, 5.2, 0.25), mat_wall)
+	_add_box("Left office glass panel", Vector3(-9.75, 2.9, -4.82), Vector3(3.8, 3.8, 0.08), mat_glass, false)
+	_add_box("Left office desk", Vector3(-9.8, 1.0, -1.5), Vector3(2.8, 0.9, 1.1), mat_dark)
+	_add_box("Left office desk top", Vector3(-9.8, 1.5, -1.5), Vector3(2.95, 0.12, 1.2), mat_marble, false)
+	_add_box("Left office computer", Vector3(-9.8, 2.0, -1.9), Vector3(0.8, 0.55, 0.08), mat_screen, false)
+	_add_box("Left office filing cabinet", Vector3(-11.4, 1.2, 1.0), Vector3(0.75, 1.5, 0.75), mat_metal)
+
+	# Right wing: a public office area beyond the security room.
+	_add_box("Right office outer partition", Vector3(12.2, 2.8, 8.0), Vector3(0.25, 5.2, 9.0), mat_wall)
+	_add_box("Right office inner partition", Vector3(7.3, 2.8, 8.0), Vector3(0.25, 5.2, 9.0), mat_wall)
+	_add_box("Right office rear wall", Vector3(9.75, 2.8, 3.5), Vector3(5.0, 5.2, 0.25), mat_wall)
+	_add_box("Right office front wall A", Vector3(8.4, 2.8, 12.5), Vector3(2.2, 5.2, 0.25), mat_wall)
+	_add_box("Right office front wall B", Vector3(11.1, 2.8, 12.5), Vector3(2.3, 5.2, 0.25), mat_wall)
+	_add_box("Right office glass panel", Vector3(9.75, 2.9, 3.68), Vector3(3.8, 3.8, 0.08), mat_glass, false)
+	_add_box("Right office meeting table", Vector3(9.8, 1.0, 7.5), Vector3(2.8, 0.35, 1.4), mat_dark)
+	_add_box("Right office meeting table top", Vector3(9.8, 1.22, 7.5), Vector3(2.95, 0.12, 1.5), mat_marble, false)
+	_add_box("Right office cabinet", Vector3(11.5, 1.2, 10.5), Vector3(0.8, 1.6, 0.8), mat_metal)
+
+	# Short corridor dividers create alternate routes without sealing the lobby.
+	_add_box("Left corridor divider rear", Vector3(-6.3, 2.2, -5.3), Vector3(0.22, 4.2, 2.8), mat_dark)
+	_add_box("Right corridor divider front", Vector3(6.3, 2.2, 5.0), Vector3(0.22, 4.2, 2.4), mat_dark)
+
+
+func _build_central_floor_design() -> void:
+	# Flat layered medallion inspired by the bank's circular marble floor.
+	var outer := MeshInstance3D.new()
+	outer.name = "Central floor medallion outer"
+	var outer_mesh := CylinderMesh.new()
+	outer_mesh.top_radius = 3.4
+	outer_mesh.bottom_radius = 3.4
+	outer_mesh.height = 0.045
+	outer.mesh = outer_mesh
+	outer.material_override = mat_dark
+	outer.position = Vector3(0.0, 0.535, 0.0)
+	add_child(outer)
+
+	var gold_ring := MeshInstance3D.new()
+	gold_ring.name = "Central floor medallion gold"
+	var gold_mesh := CylinderMesh.new()
+	gold_mesh.top_radius = 2.85
+	gold_mesh.bottom_radius = 2.85
+	gold_mesh.height = 0.05
+	gold_ring.mesh = gold_mesh
+	gold_ring.material_override = mat_gold
+	gold_ring.position = Vector3(0.0, 0.57, 0.0)
+	add_child(gold_ring)
+
+	var inner := MeshInstance3D.new()
+	inner.name = "Central floor medallion marble"
+	var inner_mesh := CylinderMesh.new()
+	inner_mesh.top_radius = 2.55
+	inner_mesh.bottom_radius = 2.55
+	inner_mesh.height = 0.055
+	inner.mesh = inner_mesh
+	inner.material_override = mat_marble
+	inner.position = Vector3(0.0, 0.605, 0.0)
+	add_child(inner)
+
+	var center := MeshInstance3D.new()
+	center.name = "Central floor medallion center"
+	var center_mesh := CylinderMesh.new()
+	center_mesh.top_radius = 1.05
+	center_mesh.bottom_radius = 1.05
+	center_mesh.height = 0.06
+	center.mesh = center_mesh
+	center.material_override = mat_dark
+	center.position = Vector3(0.0, 0.65, 0.0)
+	add_child(center)
+
+
+func _build_bank_details() -> void:
+	# Decorative gold lines around the central feature.
+	for side in [-1.0, 1.0]:
+		_add_box("Medallion gold floor inlay", Vector3(side * 4.0, 0.535, 0.0), Vector3(0.08, 0.025, 7.0), mat_gold, false)
+		_add_box("Medallion gold floor inlay", Vector3(0.0, 0.535, side * 4.0), Vector3(7.0, 0.025, 0.08), mat_gold, false)
+
+	# Lobby planters and low decorative benches.
+	for x in [-5.8, 5.8]:
+		_add_box("Lobby planter base", Vector3(x, 0.78, -4.0), Vector3(1.3, 0.45, 1.3), mat_dark)
+		_add_box("Lobby planter gold rim", Vector3(x, 1.03, -4.0), Vector3(1.4, 0.08, 1.4), mat_gold, false)
+		_add_box("Lobby decorative bench", Vector3(x, 0.82, 4.2), Vector3(2.2, 0.3, 0.65), mat_dark)
+
+	# A pair of teller windows behind the reception counter.
+	for x in [-2.7, 2.7]:
+		_add_box("Teller window frame", Vector3(x, 3.2, 8.35), Vector3(2.0, 1.35, 0.12), mat_gold, false)
+		_add_box("Teller window glass", Vector3(x, 3.2, 8.27), Vector3(1.75, 1.1, 0.05), mat_glass, false)
+		_add_box("Teller counter", Vector3(x, 1.7, 7.75), Vector3(2.0, 0.22, 0.7), mat_marble)
+
+	# Ceiling trim gives the large room a more finished architectural frame.
+	_add_box("Front ceiling gold trim", Vector3(0.0, 7.35, 13.2), Vector3(25.0, 0.12, 0.12), mat_gold, false)
+	_add_box("Rear ceiling gold trim", Vector3(0.0, 7.35, -13.2), Vector3(25.0, 0.12, 0.12), mat_gold, false)
