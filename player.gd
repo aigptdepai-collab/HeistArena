@@ -279,12 +279,12 @@ func _play_anim(logical_name: String, force: bool = false) -> void:
 		return
 
 	var playback_speed: float = _get_animation_speed(logical_name)
+	_anim_player.speed_scale = playback_speed
 	if not force and _current_anim == target and _anim_player.is_playing():
-		_anim_player.speed_scale = playback_speed
 		return
 
 	_current_anim = target
-	_anim_player.play(target, animation_blend_time, playback_speed)
+	_anim_player.play(target, animation_blend_time)
 
 func _update_animation(direction: Vector3, sprinting: bool) -> void:
 	if _anim_player == null:
