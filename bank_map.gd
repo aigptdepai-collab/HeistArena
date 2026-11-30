@@ -21,6 +21,7 @@ var mat_security: ShaderMaterial
 func _ready() -> void:
 	_create_materials()
 	_build_outer_shell()
+	_build_entrance_door()
 	_build_wall_finishes()
 	_build_ground_safety_bounds()
 	_build_lobby()
@@ -145,6 +146,92 @@ func _build_outer_shell() -> void:
 	_add_box("Main ceiling", Vector3(0.0, 7.65, 0.0), Vector3(28.0, 0.35, 28.0), mat_dark)
 	_add_box("Left gold wall trim", Vector3(-13.96, 0.85, 0.0), Vector3(0.08, 0.16, 27.8), mat_gold, false)
 	_add_box("Right gold wall trim", Vector3(13.96, 0.85, 0.0), Vector3(0.08, 0.16, 27.8), mat_gold, false)
+
+
+func _build_entrance_door() -> void:
+	# Two full-height glass leaves in the existing central entrance opening.
+	# Each leaf is grouped under a hinge pivot so it can be animated later.
+	var leaf_width := 2.22
+	var leaf_height := 5.25
+	var leaf_center_y := 3.55
+	var door_z := 14.08
+
+	for side in [-1.0, 1.0]:
+		var hinge := Node3D.new()
+		hinge.name = "Entrance left door hinge" if side < 0.0 else "Entrance right door hinge"
+		hinge.position = Vector3(side * 2.22, 0.0, door_z)
+		add_child(hinge)
+
+		var door_body := StaticBody3D.new()
+		door_body.name = "Glass entrance door leaf"
+		hinge.add_child(door_body)
+
+		var glass := MeshInstance3D.new()
+		glass.name = "Thick clear entrance glass"
+		var glass_mesh := BoxMesh.new()
+		glass_mesh.size = Vector3(leaf_width - 0.08, leaf_height - 0.12, 0.13)
+		glass.mesh = glass_mesh
+		glass.material_override = mat_glass
+		glass.position = Vector3(-side * leaf_width * 0.5, leaf_center_y, 0.0)
+		door_body.add_child(glass)
+
+		var collision := CollisionShape3D.new()
+		collision.name = "Door leaf collision"
+		var collision_box := BoxShape3D.new()
+		collision_box.size = Vector3(leaf_width - 0.08, leaf_height - 0.12, 0.16)
+		collision.shape = collision_box
+		collision.position = glass.position
+		door_body.add_child(collision)
+
+		# Slim brass perimeter rails give the glass a premium framed finish.
+		var frame_x := -side * leaf_width * 0.5
+		for edge_x in [-1.0, 1.0]:
+			var upright := MeshInstance3D.new()
+			upright.name = "Brass vertical door stile"
+			var upright_mesh := BoxMesh.new()
+			upright_mesh.size = Vector3(0.075, leaf_height, 0.10)
+			upright.mesh = upright_mesh
+			upright.material_override = mat_gold
+			upright.position = Vector3(frame_x + edge_x * (leaf_width * 0.5 - 0.04), leaf_center_y, 0.0)
+			hinge.add_child(upright)
+
+		for edge_y in [-1.0, 1.0]:
+			var rail := MeshInstance3D.new()
+			rail.name = "Brass horizontal door rail"
+			var rail_mesh := BoxMesh.new()
+			rail_mesh.size = Vector3(leaf_width, 0.075, 0.10)
+			rail.mesh = rail_mesh
+			rail.material_override = mat_gold
+			rail.position = Vector3(frame_x, leaf_center_y + edge_y * (leaf_height * 0.5), 0.0)
+			hinge.add_child(rail)
+
+		# Tall paired pull handles sit close to the meeting edges.
+		var handle := MeshInstance3D.new()
+		handle.name = "Polished brass vertical pull handle"
+		var handle_mesh := CylinderMesh.new()
+		handle_mesh.top_radius = 0.045
+		handle_mesh.bottom_radius = 0.045
+		handle_mesh.height = 1.35
+		handle_mesh.radial_segments = 20
+		handle.mesh = handle_mesh
+		handle.material_override = mat_gold
+		handle.position = Vector3(frame_x + side * (leaf_width * 0.5 - 0.22), leaf_center_y, -0.13)
+		handle.rotation.z = PI * 0.5
+		hinge.add_child(handle)
+
+		for mount_y in [leaf_center_y - 0.52, leaf_center_y + 0.52]:
+			var mount := MeshInstance3D.new()
+			mount.name = "Door handle brass mount"
+			var mount_mesh := SphereMesh.new()
+			mount_mesh.radius = 0.085
+			mount.mesh = mount_mesh
+			mount.material_override = mat_gold
+			mount.position = Vector3(handle.position.x, mount_y, -0.13)
+			hinge.add_child(mount)
+
+	# A dark stone threshold and fine brass floor strip finish the doorway.
+	_add_box("Entrance polished stone threshold", Vector3(0.0, 0.57, 14.12), Vector3(4.55, 0.12, 0.48), mat_marble, false)
+	_add_box("Entrance brass threshold inlay", Vector3(0.0, 0.64, 13.91), Vector3(4.45, 0.025, 0.045), mat_gold, false)
 
 func _build_lobby() -> void:
 	# Four classical marble columns: round shafts, layered plinths, fluted details and capitals.
