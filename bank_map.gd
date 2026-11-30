@@ -429,7 +429,7 @@ func _build_wall_finishes() -> void:
 			_add_decor_panel("Classic wall brass horizontal moulding", Vector3(-13.91, y, z), Vector3(0.075, 0.075, 4.48), mat_gold)
 		for side_z in [-2.18, 2.18]:
 			_add_decor_panel("Classic wall brass vertical moulding", Vector3(-13.91, 3.65, z + side_z), Vector3(0.075, 3.62, 0.075), mat_gold)
-		_add_decor_panel("Classic wall dark inset shadow", Vector3(-13.925, 3.65, z), Vector3(0.025, 2.95, 3.85), mat_wall, false)
+		_add_decor_panel("Classic wall dark inset shadow", Vector3(-13.925, 3.65, z), Vector3(0.025, 2.95, 3.85), mat_wall)
 
 	# Warm wall lamps are limited to key points rather than using many real lights.
 	for z in [-8.0, 2.0, 10.0]:
