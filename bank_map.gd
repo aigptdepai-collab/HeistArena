@@ -13,7 +13,7 @@ var mat_glass: StandardMaterial3D
 var mat_metal: StandardMaterial3D
 var mat_light: StandardMaterial3D
 var mat_screen: StandardMaterial3D
-var mat_wall_marble: ShaderMaterial
+var mat_wall_marble: StandardMaterial3D
 var mat_walnut: ShaderMaterial
 var mat_concrete: ShaderMaterial
 var mat_security: ShaderMaterial
@@ -48,19 +48,17 @@ func _create_materials() -> void:
 	mat_screen.emission_enabled = true
 	mat_screen.emission = Color(0.02, 0.5, 0.7)
 	mat_screen.emission_energy_multiplier = 1.8
-	mat_wall_marble = _surface_shader("""
-shader_type spatial;
-void fragment() {
-	vec2 p = UV * vec2(3.0, 1.6);
-	float n = sin(p.x * 8.0 + sin(p.y * 5.0) * 2.2 + sin(p.x * 2.0 + p.y * 3.0));
-	float vein = smoothstep(0.82, 0.96, abs(n));
-	float fine_vein = smoothstep(0.94, 0.995, abs(sin(p.x * 23.0 + sin(p.y * 11.0) * 2.0)));
-	vec3 stone = vec3(0.72, 0.73, 0.75) - vein * vec3(0.20, 0.19, 0.17) - fine_vein * 0.07;
-	ALBEDO = stone;
-	ROUGHNESS = 0.24;
-	METALLIC = 0.04;
-}
-""")
+	# Real 1K PBR marble textures downloaded from ambientCG (CC0).
+	mat_wall_marble = StandardMaterial3D.new()
+	mat_wall_marble.albedo_texture = load("res://assets/materials/wall_marble/Marble012_1K-JPG_Color.jpg") as Texture2D
+	mat_wall_marble.normal_enabled = true
+	mat_wall_marble.normal_texture = load("res://assets/materials/wall_marble/Marble012_1K-JPG_NormalGL.jpg") as Texture2D
+	mat_wall_marble.roughness = 0.28
+	mat_wall_marble.roughness_texture = load("res://assets/materials/wall_marble/Marble012_1K-JPG_Roughness.jpg") as Texture2D
+	mat_wall_marble.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	mat_wall_marble.metallic = 0.0
+	mat_wall_marble.uv1_triplanar = true
+	mat_wall_marble.uv1_scale = Vector3(1.4, 1.4, 1.4)
 	mat_walnut = _surface_shader("""
 shader_type spatial;
 void fragment() {
