@@ -28,6 +28,7 @@ extends CharacterBody3D
 @export var character_scale: float = 0.01
 @export var character_y_offset: float = -0.9
 @export var show_character_body: bool = true
+@export var auto_load_animations: bool = true
 
 var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 
@@ -52,20 +53,43 @@ var _anim_player: AnimationPlayer
 var _current_anim: String = ""
 var _anim_map: Dictionary = {}
 var _was_on_floor: bool = true
+const LIB_NAME := "loco"
 
-# نام‌های منطقی → لیست نام‌های ممکن در فایل‌های Mixamo
+# فایل انیمیشن → نام منطقی
+const ANIM_FILES := {
+	"res://assets/animations/Idle.fbx": "idle",
+	"res://assets/animations/Rifle Idle.fbx": "idle",
+	"res://assets/animations/Walking.fbx": "walk",
+	"res://assets/animations/Run Forward.fbx": "run",
+	"res://assets/animations/Walking Backwards.fbx": "walk_back",
+	"res://assets/animations/Strafe Left.fbx": "strafe_left",
+	"res://assets/animations/Strafe Right.fbx": "strafe_right",
+	"res://assets/animations/Idle Crouching Aiming.fbx": "crouch_idle",
+	"res://assets/animations/Crouch Walking.fbx": "crouch_walk",
+	"res://assets/animations/Rifle Jump.fbx": "jump",
+	"res://assets/animations/Death.fbx": "death",
+	"res://assets/animations/Hit Reaction.fbx": "hit",
+	"res://assets/animations/Firing Rifle standing.fbx": "fire",
+	"res://assets/animations/Firing Rifle running.fbx": "fire_run",
+	"res://assets/animations/Reloading.fbx": "reload",
+	"res://assets/animations/Rifle Aiming Idle.fbx": "aim",
+}
+
 const ANIM_CANDIDATES := {
-	"idle": ["Idle", "Rifle Idle", "idle", "Idle.fbx", "mixamo_com"],
-	"walk": ["Walking", "walk", "Walking.fbx", "Walk"],
-	"run": ["Run Forward", "run", "Run", "Run Forward.fbx", "Running"],
-	"walk_back": ["Walking Backwards", "walk_back", "WalkingBackwards"],
-	"strafe_left": ["Strafe Left", "strafe_left", "StrafeLeft", "Left Strafe"],
-	"strafe_right": ["Strafe Right", "strafe_right", "StrafeRight", "Right Strafe"],
-	"crouch_idle": ["Idle Crouching Aiming", "crouch_idle", "Crouching", "Idle Crouching"],
-	"crouch_walk": ["Crouch Walking", "crouch_walk", "Crouched Walking"],
-	"jump": ["Rifle Jump", "jump", "Jump", "Rifle Jump.fbx"],
-	"death": ["Death", "death"],
-	"hit": ["Hit Reaction", "hit", "Hit"],
+	"idle": ["idle", "Idle", "Rifle Idle", "mixamo"],
+	"walk": ["walk", "Walking", "Walk"],
+	"run": ["run", "Run Forward", "Running", "Run"],
+	"walk_back": ["walk_back", "Walking Backwards"],
+	"strafe_left": ["strafe_left", "Strafe Left"],
+	"strafe_right": ["strafe_right", "Strafe Right"],
+	"crouch_idle": ["crouch_idle", "Idle Crouching"],
+	"crouch_walk": ["crouch_walk", "Crouch Walking"],
+	"jump": ["jump", "Rifle Jump", "Jump"],
+	"death": ["death", "Death"],
+	"hit": ["hit", "Hit Reaction"],
+	"fire": ["fire", "Firing"],
+	"aim": ["aim", "Aiming"],
+	"reload": ["reload", "Reload"],
 }
 
 func _ready() -> void:
@@ -85,24 +109,91 @@ func _ready() -> void:
 
 func _setup_character() -> void:
 	if character_root == null:
-		push_warning("Player: node 'Ty' not found. Character model will not appear.")
+		push_warning("Player: node 'Ty' not found.")
 		return
 
-	# مقیاس و جای‌گذاری مدل Mixamo (معمولاً سانتی‌متر است)
 	character_root.scale = Vector3.ONE * character_scale
 	character_root.position = Vector3(0.0, character_y_offset, 0.0)
-	# Mixamo معمولاً رو به +Z است؛ اگر پشت به دوربین بود این خط را فعال کن:
-	# character_root.rotation_degrees.y = 180.0
-
 	character_root.visible = show_character_body
 
 	_anim_player = character_root.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if _anim_player == null:
-		push_warning("Player: AnimationPlayer not found under Ty. Import the FBX with animations in Godot.")
-		return
+		# اگر کاراکتر AnimationPlayer نداشت، یکی می‌سازیم
+		_anim_player = AnimationPlayer.new()
+		_anim_player.name = "AnimationPlayer"
+		character_root.add_child(_anim_player)
+		print("Player: created AnimationPlayer on Ty")
+
+	if auto_load_animations:
+		_auto_load_animation_fbx()
 
 	_build_anim_map()
 	_play_anim("idle", true)
+
+## انیمیشن‌ها را از فایل‌های FBX می‌خواند و داخل AnimationPlayer کاراکتر می‌ریزد
+func _auto_load_animation_fbx() -> void:
+	if _anim_player == null:
+		return
+
+	var lib := AnimationLibrary.new()
+	var loaded_count := 0
+
+	for path in ANIM_FILES.keys():
+		var logical: String = ANIM_FILES[path]
+		if not ResourceLoader.exists(path):
+			continue
+
+		var packed = load(path)
+		if packed == null:
+			push_warning("Could not load: " + path)
+			continue
+
+		if not (packed is PackedScene):
+			# بعضی نسخه‌های ایمپورت ممکن است مستقیم Animation بدهند
+			if packed is Animation:
+				lib.add_animation(logical, packed)
+				loaded_count += 1
+			continue
+
+		var inst: Node = (packed as PackedScene).instantiate()
+		var src_player: AnimationPlayer = inst.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if src_player == null:
+			inst.queue_free()
+			continue
+
+		var anim_list: PackedStringArray = src_player.get_animation_list()
+		if anim_list.is_empty():
+			inst.queue_free()
+			continue
+
+		# معمولاً یک کلیپ اصلی داخل فایل Mixamo هست
+		var best_anim: Animation = null
+		for anim_name in anim_list:
+			var a: Animation = src_player.get_animation(anim_name)
+			if a and a.get_track_count() > 0:
+				# ترجیح به کلیپ طولانی‌تر (معمولاً همان انیمیشن اصلی است)
+				if best_anim == null or a.length > best_anim.length:
+					best_anim = a
+
+		if best_anim != null:
+			var copied: Animation = best_anim.duplicate(true) as Animation
+			# لوپ برای انیمیشن‌های حرکتی
+			if logical in ["idle", "walk", "run", "walk_back", "strafe_left", "strafe_right", "crouch_idle", "crouch_walk", "aim"]:
+				copied.loop_mode = Animation.LOOP_LINEAR
+			lib.add_animation(logical, copied)
+			loaded_count += 1
+			print("Loaded animation '", logical, "' from ", path.get_file())
+
+		inst.queue_free()
+
+	if loaded_count > 0:
+		# کتابخانه قبلی هم‌نام را جایگزین کن
+		if _anim_player.has_animation_library(LIB_NAME):
+			_anim_player.remove_animation_library(LIB_NAME)
+		_anim_player.add_animation_library(LIB_NAME, lib)
+		print("Auto-loaded ", loaded_count, " animations into library '", LIB_NAME, "'")
+	else:
+		push_warning("No animations could be auto-loaded. Open the project once in Godot so FBX files get imported, then run again.")
 
 func _build_anim_map() -> void:
 	_anim_map.clear()
@@ -111,12 +202,18 @@ func _build_anim_map() -> void:
 
 	var available: PackedStringArray = _anim_player.get_animation_list()
 	for logical_name in ANIM_CANDIDATES.keys():
+		# اول نام دقیق کتابخانه: loco/idle
+		var lib_path := LIB_NAME + "/" + logical_name
+		if _anim_player.has_animation(lib_path):
+			_anim_map[logical_name] = lib_path
+			continue
+
 		var candidates: Array = ANIM_CANDIDATES[logical_name]
 		for candidate in candidates:
-			# تطبیق دقیق یا شامل بودن نام
 			for anim_name in available:
 				var anim_str := String(anim_name)
-				if anim_str == candidate or anim_str.to_lower().contains(String(candidate).to_lower()):
+				if anim_str == candidate or anim_str.get_file() == candidate \
+					or anim_str.to_lower().contains(String(candidate).to_lower()):
 					_anim_map[logical_name] = anim_str
 					break
 			if _anim_map.has(logical_name):
@@ -124,7 +221,7 @@ func _build_anim_map() -> void:
 
 	print("Player animations mapped: ", _anim_map)
 	if _anim_map.is_empty():
-		print("Available animations on character: ", available)
+		print("Available animations: ", available)
 
 func _play_anim(logical_name: String, force: bool = false) -> void:
 	if _anim_player == null:
@@ -145,13 +242,11 @@ func _update_animation(direction: Vector3, sprinting: bool) -> void:
 	var on_floor := is_on_floor()
 	var horizontal_speed := Vector2(velocity.x, velocity.z).length()
 
-	# پرش / هوا
 	if not on_floor:
 		_play_anim("jump")
 		_was_on_floor = false
 		return
 
-	# لحظه فرود
 	if not _was_on_floor and on_floor:
 		_was_on_floor = true
 
@@ -164,7 +259,6 @@ func _update_animation(direction: Vector3, sprinting: bool) -> void:
 			_play_anim("idle")
 		return
 
-	# جهت حرکت نسبت به نگاه بازیکن
 	var local_dir := global_transform.basis.inverse() * direction
 	var forward_amount := -local_dir.z
 	var right_amount := local_dir.x
@@ -173,12 +267,10 @@ func _update_animation(direction: Vector3, sprinting: bool) -> void:
 		_play_anim("crouch_walk")
 		return
 
-	# عقب
 	if forward_amount < -0.45:
 		_play_anim("walk_back")
 		return
 
-	# استراف
 	if absf(right_amount) > absf(forward_amount) and absf(right_amount) > 0.4:
 		if right_amount > 0.0:
 			_play_anim("strafe_right")
@@ -186,7 +278,6 @@ func _update_animation(direction: Vector3, sprinting: bool) -> void:
 			_play_anim("strafe_left")
 		return
 
-	# دویدن یا راه رفتن
 	if sprinting:
 		_play_anim("run")
 	else:
