@@ -31,6 +31,8 @@ ambient_light_energy = 0.85
 environment = SubResource("Env")
 
 [node name="Floor" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 1
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Floor"]
 mesh = SubResource("FloorMesh")
@@ -44,14 +46,16 @@ scale = Vector3(2, 1, 2)
 script = ExtResource("3_bank")
 
 [node name="Player" type="CharacterBody3D" parent="."]
-position = Vector3(0, 1.0, 0)
+position = Vector3(0, 1.4, 0)
+collision_layer = 1
+collision_mask = 1
 script = ExtResource("1_player")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
 shape = SubResource("PlayerShape")
 
 [node name="Camera3D" type="Camera3D" parent="Player"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 current = true
 near = 0.1
 far = 250.0
