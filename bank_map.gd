@@ -451,11 +451,7 @@ func _build_premium_architecture() -> void:
 		_add_box("Vault entrance gold upright", Vector3(x, 3.3, -7.08), Vector3(0.12, 6.0, 0.16), mat_gold, false)
 	_add_box("Vault entrance gold header", Vector3(0.0, 6.25, -7.08), Vector3(6.4, 0.14, 0.16), mat_gold, false)
 
-	# Wall sconces add visual rhythm without blocking player movement.
-	for x in [-13.7, 13.7]:
-		for z in [-9.0, -3.0, 3.0, 9.0]:
-			_add_box("Wall sconce dark mount", Vector3(x, 4.2, z), Vector3(0.18, 0.65, 0.32), mat_dark, false)
-			_add_box("Wall sconce warm diffuser", Vector3(x * 0.995, 4.2, z), Vector3(0.20, 0.42, 0.18), mat_light, false)
+	# Real imported GLB wall sconces are placed by _build_wall_finishes().
 
 	# Small details on reception and service desks.
 	for x in [-3.0, 0.0, 3.0]:
@@ -486,18 +482,11 @@ func _build_wall_finishes() -> void:
 		for side_z in [-2.18, 2.18]:
 			_add_decor_panel("Classic wall brass vertical moulding", Vector3(-13.91, 3.65, z + side_z), Vector3(0.075, 3.62, 0.075), mat_gold)
 
-	# Warm wall lamps are limited to key points rather than using many real lights.
+	# Real imported GLB sconces with separate warm Godot light sources.
 	for z in [-8.0, 2.0, 10.0]:
-		_add_decor_panel("Classic sconce brass backplate", Vector3(-13.82, 3.55, z), Vector3(0.12, 0.72, 0.42), mat_gold)
-		_add_decor_panel("Classic sconce glowing diffuser", Vector3(-13.73, 3.55, z), Vector3(0.10, 0.48, 0.20), mat_light)
-		var sconce_light := OmniLight3D.new()
-		sconce_light.name = "Classic wall sconce light"
-		sconce_light.position = Vector3(-13.25, 3.65, z)
-		sconce_light.light_color = Color(1.0, 0.78, 0.48)
-		sconce_light.light_energy = 0.45
-		sconce_light.omni_range = 4.0
-		sconce_light.shadow_enabled = false
-		add_child(sconce_light)
+		_add_wall_sconce_model(Vector3(-13.76, 3.75, z), PI * 0.5)
+	for z in [-8.0, 2.0, 10.0]:
+		_add_wall_sconce_model(Vector3(13.76, 3.75, z), -PI * 0.5)
 
 	# EAST WALL — dark security panels, thin amber LED guides and steel seams.
 	for z in [-10.0, -5.0, 0.0, 5.0, 10.0]:
@@ -526,3 +515,33 @@ func _build_wall_finishes() -> void:
 		_add_decor_panel("Office wall display frame", Vector3(x, 4.25, 13.78), Vector3(1.55, 0.92, 0.12), mat_gold)
 		_add_decor_panel("Office wall display screen", Vector3(x, 4.25, 13.70), Vector3(1.34, 0.72, 0.06), mat_screen)
 		_add_decor_panel("Office wall lower brass rail", Vector3(x, 1.52, 13.88), Vector3(5.8, 0.10, 0.10), mat_gold)
+
+
+var wall_sconce_scene: PackedScene
+
+func _add_wall_sconce_model(at: Vector3, facing_y: float) -> void:
+	# Imported GLB supplies the detailed fixture; Godot supplies the warm illumination.
+	if wall_sconce_scene == null:
+		wall_sconce_scene = load("res://assets/models/lighting/fantasy-wall-sconce-kit.glb") as PackedScene
+	if wall_sconce_scene == null:
+		push_warning("Wall sconce GLB could not be loaded. Check the imported asset path.")
+		return
+
+	var fixture := wall_sconce_scene.instantiate() as Node3D
+	if fixture == null:
+		push_warning("Wall sconce GLB did not instantiate as Node3D.")
+		return
+	fixture.name = "Imported fantasy wall sconce"
+	fixture.position = at
+	fixture.rotation.y = facing_y
+	fixture.scale = Vector3(0.45, 0.45, 0.45)
+	add_child(fixture)
+
+	var warm_light := OmniLight3D.new()
+	warm_light.name = "Warm gold sconce illumination"
+	warm_light.position = at + Vector3(cos(facing_y) * 0.48, 0.0, -sin(facing_y) * 0.48)
+	warm_light.light_color = Color(1.0, 0.72, 0.40)
+	warm_light.light_energy = 0.55
+	warm_light.omni_range = 4.2
+	warm_light.shadow_enabled = false
+	add_child(warm_light)
