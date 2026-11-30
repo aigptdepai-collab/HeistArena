@@ -93,12 +93,10 @@ func _build_outer_shell() -> void:
 	_add_box("Right gold wall trim", Vector3(13.96, 0.85, 0.0), Vector3(0.08, 0.16, 27.8), mat_gold, false)
 
 func _build_lobby() -> void:
-	# Four architectural columns around the central lobby.
+	# Four classical marble columns: round shafts, layered plinths, fluted details and capitals.
 	for x in [-10.0, 10.0]:
 		for z in [-5.0, 7.0]:
-			_add_box("Marble lobby column", Vector3(x, 3.9, z), Vector3(1.15, 6.8, 1.15), mat_marble)
-			_add_box("Column gold capital", Vector3(x, 7.0, z), Vector3(1.35, 0.22, 1.35), mat_gold, false)
-			_add_box("Column base", Vector3(x, 0.75, z), Vector3(1.35, 0.28, 1.35), mat_gold, false)
+			_build_classical_column(Vector3(x, 0.0, z))
 
 	# Reception island and its illuminated front panel.
 	_add_box("Reception counter base", Vector3(0.0, 1.15, 6.2), Vector3(8.0, 1.25, 1.45), mat_dark)
@@ -119,6 +117,81 @@ func _build_lobby() -> void:
 	for x in [-7.0, 0.0, 7.0]:
 		for z in [-5.0, 2.0, 9.0]:
 			_add_box("Ceiling light panel", Vector3(x, 7.43, z), Vector3(3.0, 0.08, 1.15), mat_light, false)
+
+
+func _add_column_cylinder(node_name: String, at: Vector3, radius: float, height: float, material: Material, sides: int = 32) -> void:
+	var mesh_instance := MeshInstance3D.new()
+	mesh_instance.name = node_name
+	var cylinder := CylinderMesh.new()
+	cylinder.top_radius = radius
+	cylinder.bottom_radius = radius
+	cylinder.height = height
+	cylinder.radial_segments = sides
+	mesh_instance.mesh = cylinder
+	mesh_instance.material_override = material
+	mesh_instance.position = at
+	add_child(mesh_instance)
+
+
+func _build_classical_column(center: Vector3) -> void:
+	# The shaft carries the only collision shape; decorative layers stay non-physical.
+	var shaft_body := StaticBody3D.new()
+	shaft_body.name = "Round marble column shaft"
+	shaft_body.position = center + Vector3(0.0, 3.95, 0.0)
+	var shaft_mesh := CylinderMesh.new()
+	shaft_mesh.top_radius = 0.49
+	shaft_mesh.bottom_radius = 0.54
+	shaft_mesh.height = 5.35
+	shaft_mesh.radial_segments = 48
+	var shaft_instance := MeshInstance3D.new()
+	shaft_instance.mesh = shaft_mesh
+	shaft_instance.material_override = mat_marble
+	shaft_body.add_child(shaft_instance)
+	var shaft_collision := CollisionShape3D.new()
+	var shaft_shape := CylinderShape3D.new()
+	shaft_shape.radius = 0.54
+	shaft_shape.height = 5.35
+	shaft_collision.shape = shaft_shape
+	shaft_body.add_child(shaft_collision)
+	add_child(shaft_body)
+
+	# Broad stepped base and a matching classical capital.
+	_add_column_cylinder("Column lower square-like round plinth", center + Vector3(0.0, 0.70, 0.0), 0.88, 0.24, mat_marble)
+	_add_column_cylinder("Column gold base reveal", center + Vector3(0.0, 0.84, 0.0), 0.82, 0.07, mat_gold)
+	_add_column_cylinder("Column upper base moulding", center + Vector3(0.0, 1.00, 0.0), 0.70, 0.24, mat_marble)
+	_add_column_cylinder("Column neck moulding", center + Vector3(0.0, 6.68, 0.0), 0.66, 0.20, mat_gold)
+	_add_column_cylinder("Column capital lower step", center + Vector3(0.0, 6.84, 0.0), 0.76, 0.18, mat_marble)
+	_add_column_cylinder("Column capital crown", center + Vector3(0.0, 7.02, 0.0), 0.86, 0.22, mat_marble)
+	_add_column_cylinder("Column capital gold fillet", center + Vector3(0.0, 7.15, 0.0), 0.80, 0.055, mat_gold)
+
+	# Fine vertical ribs catch the warm light and make the shaft read as carved stone.
+	for rib_index in range(16):
+		var angle := TAU * float(rib_index) / 16.0
+		var rib := MeshInstance3D.new()
+		rib.name = "Marble column fluting"
+		var rib_mesh := CylinderMesh.new()
+		rib_mesh.top_radius = 0.026
+		rib_mesh.bottom_radius = 0.026
+		rib_mesh.height = 5.05
+		rib_mesh.radial_segments = 8
+		rib.mesh = rib_mesh
+		rib.material_override = mat_wall
+		rib.position = center + Vector3(cos(angle) * 0.505, 3.95, sin(angle) * 0.505)
+		add_child(rib)
+
+	# Two fine brass collars finish the transition into the base and capital.
+	for ring_y in [1.18, 6.55]:
+		var ring := MeshInstance3D.new()
+		ring.name = "Column brass collar"
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.51
+		torus.outer_radius = 0.56
+		torus.rings = 32
+		torus.ring_segments = 8
+		ring.mesh = torus
+		ring.material_override = mat_gold
+		ring.position = center + Vector3(0.0, ring_y, 0.0)
+		add_child(ring)
 
 func _build_vault() -> void:
 	# A restricted rear wing with a broad central vault entrance.
