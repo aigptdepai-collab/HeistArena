@@ -10,9 +10,13 @@ size = Vector3(60, 1, 60)
 [sub_resource type="BoxShape3D" id="FloorShape"]
 size = Vector3(60, 1, 60)
 
-[sub_resource type="StandardMaterial3D" id="FloorMaterial"]
-albedo_color = Color(0.18, 0.2, 0.24, 1)
-roughness = 0.92
+[sub_resource type="Shader" id="FloorShader"]
+code = "shader_type spatial;\nrender_mode specular_schlick_ggx;\n\nuniform float tile_scale = 4.0;\nuniform vec3 marble_light : source_color = vec3(0.82, 0.84, 0.86);\nuniform vec3 marble_shadow : source_color = vec3(0.58, 0.62, 0.67);\nuniform vec3 vein_color : source_color = vec3(0.43, 0.47, 0.53);\nuniform vec3 dark_trim : source_color = vec3(0.075, 0.085, 0.105);\nuniform float roughness_val : hint_range(0.15, 0.8) = 0.34;\n\nvarying vec3 world_pos;\n\nvoid vertex() {\n    world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n}\n\nfloat hash21(vec2 p) {\n    p = fract(p * vec2(123.34, 456.21));\n    p += dot(p, p + 45.32);\n    return fract(p.x * p.y);\n}\n\nfloat noise2d(vec2 p) {\n    vec2 i = floor(p);\n    vec2 f = fract(p);\n    f = f * f * (3.0 - 2.0 * f);\n    float a = hash21(i);\n    float b = hash21(i + vec2(1.0, 0.0));\n    float c = hash21(i + vec2(0.0, 1.0));\n    float d = hash21(i + vec2(1.0, 1.0));\n    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);\n}\n\nfloat fbm(vec2 p) {\n    float value = 0.0;\n    float amplitude = 0.5;\n    for (int i = 0; i < 4; i++) {\n        value += amplitude * noise2d(p);\n        p *= 2.03;\n        amplitude *= 0.5;\n    }\n    return value;\n}\n\nvoid fragment() {\n    vec2 uv = world_pos.xz / max(tile_scale, 0.1);\n    vec2 cell = fract(uv);\n    float grain = fbm(uv * 2.2);\n    float warp = fbm(uv * 1.15 + vec2(grain * 2.0, 4.7));\n    float vein_wave = abs(sin((uv.x * 2.6 + uv.y * 1.9 + warp * 2.8) * 3.14159));\n    float veins = 1.0 - smoothstep(0.035, 0.16, vein_wave);\n    vec3 stone = mix(marble_shadow, marble_light, 0.58 + grain * 0.34);\n    stone = mix(stone, vein_color, veins * 0.22);\n\n    float edge_x = min(cell.x, 1.0 - cell.x);\n    float edge_y = min(cell.y, 1.0 - cell.y);\n    float edge_dist = min(edge_x, edge_y);\n    float grout = 1.0 - smoothstep(0.0, 0.012, edge_dist);\n    float frame_line = 1.0 - smoothstep(0.0, 0.009, abs(edge_dist - 0.075));\n\n    float corridor_line = 1.0 - smoothstep(0.0, 0.018, abs(fract(world_pos.x / 12.0) - 0.5));\n    float cross_line = 1.0 - smoothstep(0.0, 0.018, abs(fract(world_pos.z / 12.0) - 0.5));\n\n    vec3 result = stone;\n    result = mix(result, dark_trim * 1.35, frame_line * 0.72);\n    result = mix(result, dark_trim, clamp(grout * 0.85 + max(corridor_line, cross_line) * 0.52, 0.0, 1.0));\n\n    ALBEDO = result;\n    ROUGHNESS = mix(roughness_val, 0.58, grout);\n    METALLIC = 0.035;\n}"
+
+[sub_resource type="ShaderMaterial" id="FloorMaterial"]
+shader = SubResource("FloorShader")
+shader_parameter/tile_scale = 4.0
+shader_parameter/roughness_val = 0.34
 
 [sub_resource type="CapsuleShape3D" id="PlayerShape"]
 radius = 0.4
