@@ -26,7 +26,7 @@ extends CharacterBody3D
 
 @export_group("Character")
 @export var character_scene_path: String = "res://assets/characters/Ty.fbx"
-@export var character_scale: float = 0.01
+@export var character_scale: float = 1.0
 @export var character_y_offset: float = -0.9
 @export var show_character_body: bool = true
 @export var auto_load_animations: bool = true
