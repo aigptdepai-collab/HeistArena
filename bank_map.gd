@@ -441,7 +441,7 @@ func _build_security_room() -> void:
 	_add_box("ATM keypad", Vector3(-12.7, 1.55, 2.62), Vector3(0.4, 0.12, 0.05), mat_gold, false)
 
 func _build_lighting() -> void:
-	_build_central_chandelier()
+	_add_imported_central_chandelier()
 	for x in [-8.0, 0.0, 8.0]:
 		for z in [-8.0, 0.0, 8.0]:
 			var lamp := OmniLight3D.new()
@@ -721,125 +721,32 @@ func _add_wall_sconce_model(at: Vector3, facing_y: float) -> void:
 	add_child(warm_light)
 
 
-func _build_central_chandelier() -> void:
-	# A large, warm-gold and crystal chandelier suspended over the central floor medallion.
-	# Geometry is kept as lightweight MeshInstances; only one non-shadowing light is added.
-	var chandelier := Node3D.new()
-	chandelier.name = "Grand central crystal and brass chandelier"
-	chandelier.position = Vector3(0.0, 0.0, 0.0)
+func _add_imported_central_chandelier() -> void:
+	# Real Poly Haven Chandelier_03 model with its original PBR materials and textures.
+	var chandelier_scene := load("res://assets/models/lighting/chandelier_03/Chandelier_03_4k.gltf") as PackedScene
+	if chandelier_scene == null:
+		push_warning("Chandelier_03 GLTF failed to load. Check the model and texture files.")
+		return
+
+	var chandelier := chandelier_scene.instantiate() as Node3D
+	if chandelier == null:
+		push_warning("Chandelier_03 root is not a Node3D.")
+		return
+
+	chandelier.name = "Imported photorealistic central crystal chandelier"
+	# The GLTF origin is at the ceiling mount; its geometry extends downward.
+	# Scale is tuned for the bank lobby while preserving the original proportions.
+	chandelier.position = Vector3(0.0, 7.20, 0.0)
+	chandelier.scale = Vector3(2.2, 2.2, 2.2)
 	add_child(chandelier)
 
-	var crystal_material := StandardMaterial3D.new()
-	crystal_material.albedo_color = Color(0.72, 0.88, 1.0, 0.78)
-	crystal_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	crystal_material.roughness = 0.08
-	crystal_material.metallic = 0.12
-	crystal_material.emission_enabled = true
-	crystal_material.emission = Color(0.35, 0.48, 0.62)
-	crystal_material.emission_energy_multiplier = 0.35
-
-	var glow_material := StandardMaterial3D.new()
-	glow_material.albedo_color = Color(1.0, 0.78, 0.42)
-	glow_material.emission_enabled = true
-	glow_material.emission = Color(1.0, 0.62, 0.25)
-	glow_material.emission_energy_multiplier = 3.0
-	glow_material.roughness = 0.22
-
-	# Ceiling canopy and a short chain, centered beneath the ceiling.
-	_add_chandelier_cylinder(chandelier, "Ceiling brass canopy", Vector3(0.0, 7.36, 0.0), 0.52, 0.12, mat_gold)
-	_add_chandelier_cylinder(chandelier, "Upper suspension stem", Vector3(0.0, 7.08, 0.0), 0.075, 0.48, mat_gold)
-	_add_chandelier_torus(chandelier, "Upper crystal crown ring", 0.62, 0.075, 6.78, crystal_material)
-	_add_chandelier_cylinder(chandelier, "Main brass central column", Vector3(0.0, 6.12, 0.0), 0.22, 1.25, mat_gold)
-	_add_chandelier_torus(chandelier, "Upper brass ring", 1.02, 0.075, 6.55, mat_gold)
-	_add_chandelier_torus(chandelier, "Lower brass ring", 1.48, 0.085, 5.72, mat_gold)
-	_add_chandelier_torus(chandelier, "Crystal lower rim", 1.22, 0.06, 5.48, crystal_material)
-
-	# Eight curved-looking radial arms, candle cups, warm bulbs and hanging crystal drops.
-	for i in range(8):
-		var angle := TAU * float(i) / 8.0
-		var outward := Vector3(cos(angle), 0.0, sin(angle))
-		var arm_start := Vector3(0.0, 6.30, 0.0)
-		var arm_end := outward * 1.62 + Vector3(0.0, 6.02, 0.0)
-		_add_chandelier_beam(chandelier, "Radial brass chandelier arm", arm_start, arm_end, 0.075, mat_gold)
-		_add_chandelier_cylinder(chandelier, "Candle brass socket", outward * 1.62 + Vector3(0.0, 6.10, 0.0), 0.14, 0.16, mat_gold)
-		_add_chandelier_cylinder(chandelier, "Ivory candle sleeve", outward * 1.62 + Vector3(0.0, 6.34, 0.0), 0.065, 0.38, mat_wall)
-		_add_chandelier_sphere(chandelier, "Warm chandelier candle bulb", outward * 1.62 + Vector3(0.0, 6.57, 0.0), Vector3(0.12, 0.16, 0.12), glow_material)
-		_add_chandelier_beam(chandelier, "Hanging crystal pendant", outward * 1.36 + Vector3(0.0, 5.70, 0.0), outward * 1.36 + Vector3(0.0, 5.28, 0.0), 0.095, crystal_material)
-		_add_chandelier_sphere(chandelier, "Crystal pendant tip", outward * 1.36 + Vector3(0.0, 5.22, 0.0), Vector3(0.13, 0.18, 0.13), crystal_material)
-
-	# Three tiers of small crystal drops around the lower rim.
-	for tier in range(3):
-		var radius := 1.18 + float(tier) * 0.19
-		var drop_y := 5.42 - float(tier) * 0.22
-		for i in range(16):
-			var angle := TAU * float(i) / 16.0
-			var drop_at := Vector3(cos(angle) * radius, drop_y, sin(angle) * radius)
-			_add_chandelier_sphere(chandelier, "Cut crystal bead", drop_at, Vector3(0.085, 0.13, 0.085), crystal_material)
-
+	# One warm, non-shadowing light supplements the emissive bulbs and ceiling lighting.
+	# Shadows are disabled to keep the mobile render cost controlled.
 	var chandelier_light := OmniLight3D.new()
-	chandelier_light.name = "Central chandelier warm illumination"
-	chandelier_light.position = Vector3(0.0, 5.95, 0.0)
-	chandelier_light.light_color = Color(1.0, 0.76, 0.48)
-	chandelier_light.light_energy = 1.7
-	chandelier_light.omni_range = 11.0
+	chandelier_light.name = "Warm illumination from central chandelier"
+	chandelier_light.position = Vector3(0.0, 5.55, 0.0)
+	chandelier_light.light_color = Color(1.0, 0.78, 0.52)
+	chandelier_light.light_energy = 1.45
+	chandelier_light.omni_range = 9.5
 	chandelier_light.shadow_enabled = false
-	chandelier.add_child(chandelier_light)
-
-
-func _add_chandelier_cylinder(parent: Node3D, node_name: String, at: Vector3, radius: float, height: float, material: Material) -> void:
-	var instance := MeshInstance3D.new()
-	instance.name = node_name
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.height = height
-	mesh.radial_segments = 32
-	instance.mesh = mesh
-	instance.material_override = material
-	instance.position = at
-	parent.add_child(instance)
-
-
-func _add_chandelier_torus(parent: Node3D, node_name: String, radius: float, tube_radius: float, y: float, material: Material) -> void:
-	var instance := MeshInstance3D.new()
-	instance.name = node_name
-	var mesh := TorusMesh.new()
-	mesh.inner_radius = radius - tube_radius
-	mesh.outer_radius = radius + tube_radius
-	mesh.rings = 48
-	mesh.ring_segments = 12
-	instance.mesh = mesh
-	instance.material_override = material
-	instance.position.y = y
-	parent.add_child(instance)
-
-
-func _add_chandelier_sphere(parent: Node3D, node_name: String, at: Vector3, dimensions: Vector3, material: Material) -> void:
-	var instance := MeshInstance3D.new()
-	instance.name = node_name
-	var mesh := SphereMesh.new()
-	mesh.radius = 0.5
-	mesh.height = 1.0
-	mesh.radial_segments = 16
-	mesh.rings = 8
-	instance.mesh = mesh
-	instance.material_override = material
-	instance.position = at
-	instance.scale = dimensions
-	parent.add_child(instance)
-
-
-func _add_chandelier_beam(parent: Node3D, node_name: String, start: Vector3, finish: Vector3, radius: float, material: Material) -> void:
-	var direction := finish - start
-	var instance := MeshInstance3D.new()
-	instance.name = node_name
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = radius
-	mesh.bottom_radius = radius
-	mesh.height = direction.length()
-	mesh.radial_segments = 16
-	instance.mesh = mesh
-	instance.material_override = material
-	instance.position = (start + finish) * 0.5
-	instance.quaternion = Quaternion(Vector3.UP, direction.normalized())
-	parent.add_child(instance)
+	add_child(chandelier_light)
