@@ -250,7 +250,7 @@ func _build_imported_entrance_models() -> void:
 
 	revolving.name = "Single centered luxury revolving glass entrance"
 	revolving.position = Vector3(0.0, 0.62, 14.02)
-	revolving.scale = Vector3(0.85, 0.85, 0.85)
+	revolving.scale = Vector3(1.35, 1.35, 1.35)
 	revolving.rotation.y = PI
 	add_child(revolving)
 
