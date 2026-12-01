@@ -145,7 +145,11 @@ func _build_outer_shell() -> void:
 	_add_box("Revolving entrance left gold reveal", Vector3(-2.35, 3.7, 14.25), Vector3(0.16, 5.8, 0.35), mat_gold, false)
 	_add_box("Revolving entrance right gold reveal", Vector3(2.35, 3.7, 14.25), Vector3(0.16, 5.8, 0.35), mat_gold, false)
 
-	_add_box("Main ceiling", Vector3(0.0, 7.65, 0.0), Vector3(28.0, 0.35, 28.0), mat_dark)
+	# Flat roof perimeter leaves a large central opening for the glass dome.
+	_add_box("North roof perimeter", Vector3(0.0, 7.48, -12.85), Vector3(28.0, 0.35, 2.3), mat_dark)
+	_add_box("South roof perimeter", Vector3(0.0, 7.48, 12.85), Vector3(28.0, 0.35, 2.3), mat_dark)
+	_add_box("West roof perimeter", Vector3(-12.85, 7.48, 0.0), Vector3(2.3, 0.35, 23.4), mat_dark)
+	_add_box("East roof perimeter", Vector3(12.85, 7.48, 0.0), Vector3(2.3, 0.35, 23.4), mat_dark)
 	_add_box("Left gold wall trim", Vector3(-13.96, 0.85, 0.0), Vector3(0.08, 0.16, 27.8), mat_gold, false)
 	_add_box("Right gold wall trim", Vector3(13.96, 0.85, 0.0), Vector3(0.08, 0.16, 27.8), mat_gold, false)
 
@@ -280,10 +284,8 @@ func _build_lobby() -> void:
 		_add_lobby_sofa(Vector3(-5.2, FLOOR_TOP, z), PI * 0.5)
 		_add_lobby_sofa(Vector3(5.2, FLOOR_TOP, z), -PI * 0.5)
 
-	# Decorative ceiling light panels.
-	for x in [-7.0, 0.0, 7.0]:
-		for z in [-5.0, 2.0, 9.0]:
-			_add_box("Ceiling light panel", Vector3(x, 7.43, z), Vector3(3.0, 0.08, 1.15), mat_light, false)
+	# The central ceiling is now a glass-and-brass architectural dome.
+	# Its integrated lighting is added in _build_lighting().
 
 
 func _add_lobby_sofa(at: Vector3, facing_y: float) -> void:
@@ -440,7 +442,134 @@ func _build_security_room() -> void:
 	_add_box("ATM screen", Vector3(-12.7, 2.0, 2.64), Vector3(0.65, 0.42, 0.06), mat_screen, false)
 	_add_box("ATM keypad", Vector3(-12.7, 1.55, 2.62), Vector3(0.4, 0.12, 0.05), mat_gold, false)
 
+
+# Large central architectural dome: 24 brass ribs, 7 concentric bands and glazed panels.
+# Dimensions are deliberately fitted to the existing 28m lobby footprint.
+const DOME_RADIUS: float = 12.2
+const DOME_BASE_Y: float = 7.30
+const DOME_RISE: float = 5.0
+const DOME_OCULUS_RADIUS: float = 2.3
+const DOME_RIBS: int = 24
+const DOME_RINGS: int = 7
+
+func _dome_point(rib_index: int, ring_t: float) -> Vector3:
+	var angle := TAU * float(rib_index) / float(DOME_RIBS)
+	var phi := ring_t * PI * 0.5
+	var radius := DOME_OCULUS_RADIUS + (DOME_RADIUS - DOME_OCULUS_RADIUS) * cos(phi)
+	var height := DOME_BASE_Y + DOME_RISE * sin(phi)
+	return Vector3(radius * cos(angle), height, radius * sin(angle))
+
+func _append_dome_strut(st: SurfaceTool, p0: Vector3, p1: Vector3, radius: float, sides: int = 8) -> void:
+	var direction := p1 - p0
+	var length := direction.length()
+	if length < 0.001:
+		return
+	var axis := direction / length
+	var reference := Vector3.UP if abs(axis.y) < 0.95 else Vector3.RIGHT
+	var tangent := axis.cross(reference).normalized()
+	var bitangent := axis.cross(tangent).normalized()
+	for side in range(sides):
+		var a0 := TAU * float(side) / float(sides)
+		var a1 := TAU * float(side + 1) / float(sides)
+		var n0 := (tangent * cos(a0) + bitangent * sin(a0)).normalized()
+		var n1 := (tangent * cos(a1) + bitangent * sin(a1)).normalized()
+		var v00 := p0 + n0 * radius
+		var v10 := p0 + n1 * radius
+		var v11 := p1 + n1 * radius
+		var v01 := p1 + n0 * radius
+		st.set_normal(n0); st.set_uv(Vector2(float(side) / sides, 0.0)); st.add_vertex(v00)
+		st.set_normal(n1); st.set_uv(Vector2(float(side + 1) / sides, 0.0)); st.add_vertex(v10)
+		st.set_normal(n1); st.set_uv(Vector2(float(side + 1) / sides, 1.0)); st.add_vertex(v11)
+		st.set_normal(n0); st.set_uv(Vector2(float(side) / sides, 0.0)); st.add_vertex(v00)
+		st.set_normal(n1); st.set_uv(Vector2(float(side + 1) / sides, 1.0)); st.add_vertex(v11)
+		st.set_normal(n0); st.set_uv(Vector2(float(side) / sides, 1.0)); st.add_vertex(v01)
+
+func _build_glass_dome() -> void:
+	var brass := StandardMaterial3D.new()
+	brass.resource_name = "Dome polished architectural brass"
+	brass.albedo_color = Color(0.82, 0.59, 0.25, 1.0)
+	brass.metallic = 0.88
+	brass.roughness = 0.22
+	brass.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	var glass := StandardMaterial3D.new()
+	glass.resource_name = "Dome lightly tinted architectural glazing"
+	glass.albedo_color = Color(0.72, 0.86, 0.91, 0.20)
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.metallic = 0.08
+	glass.roughness = 0.08
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glass.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+
+	var brass_tool := SurfaceTool.new()
+	brass_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for rib in range(DOME_RIBS):
+		for band in range(DOME_RINGS):
+			var t0 := float(band) / float(DOME_RINGS)
+			var t1 := float(band + 1) / float(DOME_RINGS)
+			_append_dome_strut(brass_tool, _dome_point(rib, t0), _dome_point(rib, t1), 0.105, 8)
+	for band in range(1, DOME_RINGS + 1):
+		var t := float(band) / float(DOME_RINGS)
+		var ring_radius := 0.105 if band < DOME_RINGS else 0.22
+		for rib in range(DOME_RIBS):
+			_append_dome_strut(brass_tool, _dome_point(rib, t), _dome_point((rib + 1) % DOME_RIBS, t), ring_radius, 8)
+	brass_tool.set_material(brass)
+	var brass_mesh := MeshInstance3D.new()
+	brass_mesh.name = "Grand dome golden structural ribs"
+	brass_mesh.mesh = brass_tool.commit()
+	add_child(brass_mesh)
+
+	var glass_tool := SurfaceTool.new()
+	glass_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for rib in range(DOME_RIBS):
+		var next_rib := (rib + 1) % DOME_RIBS
+		for band in range(DOME_RINGS):
+			var t0 := float(band) / float(DOME_RINGS)
+			var t1 := float(band + 1) / float(DOME_RINGS)
+			var p00 := _dome_point(rib, t0)
+			var p10 := _dome_point(next_rib, t0)
+			var p11 := _dome_point(next_rib, t1)
+			var p01 := _dome_point(rib, t1)
+			var normal := ((p00 + p10 + p11 + p01) * 0.25 - Vector3(0.0, DOME_BASE_Y - 2.0, 0.0)).normalized()
+			glass_tool.set_normal(normal); glass_tool.set_uv(Vector2(float(rib) / DOME_RIBS, t0)); glass_tool.add_vertex(p00)
+			glass_tool.set_normal(normal); glass_tool.set_uv(Vector2(float(rib + 1) / DOME_RIBS, t1)); glass_tool.add_vertex(p11)
+			glass_tool.set_normal(normal); glass_tool.set_uv(Vector2(float(rib + 1) / DOME_RIBS, t0)); glass_tool.add_vertex(p10)
+			glass_tool.set_normal(normal); glass_tool.set_uv(Vector2(float(rib) / DOME_RIBS, t0)); glass_tool.add_vertex(p00)
+			glass_tool.set_normal(normal); glass_tool.set_uv(Vector2(float(rib) / DOME_RIBS, t1)); glass_tool.add_vertex(p01)
+			glass_tool.set_normal(normal); glass_tool.set_uv(Vector2(float(rib + 1) / DOME_RIBS, t1)); glass_tool.add_vertex(p11)
+	glass_tool.set_material(glass)
+	var glass_mesh := MeshInstance3D.new()
+	glass_mesh.name = "Grand dome segmented glass panels"
+	glass_mesh.mesh = glass_tool.commit()
+	add_child(glass_mesh)
+
+	# Continuous gold base ring and a raised oculus crown frame.
+	var base_ring := MeshInstance3D.new()
+	base_ring.name = "Dome perimeter brass cornice"
+	var base_torus := TorusMesh.new()
+	base_torus.inner_radius = DOME_RADIUS - 0.18
+	base_torus.outer_radius = DOME_RADIUS + 0.18
+	base_torus.rings = 96
+	base_torus.ring_segments = 12
+	base_ring.mesh = base_torus
+	base_ring.material_override = brass
+	base_ring.position.y = DOME_BASE_Y
+	add_child(base_ring)
+
+	var oculus_ring := MeshInstance3D.new()
+	oculus_ring.name = "Dome central oculus gold rim"
+	var oculus_torus := TorusMesh.new()
+	oculus_torus.inner_radius = DOME_OCULUS_RADIUS - 0.12
+	oculus_torus.outer_radius = DOME_OCULUS_RADIUS + 0.12
+	oculus_torus.rings = 64
+	oculus_torus.ring_segments = 12
+	oculus_ring.mesh = oculus_torus
+	oculus_ring.material_override = brass
+	oculus_ring.position.y = DOME_BASE_Y + DOME_RISE
+	add_child(oculus_ring)
+
 func _build_lighting() -> void:
+	_build_glass_dome()
 	_add_imported_central_chandelier()
 	for x in [-8.0, 0.0, 8.0]:
 		for z in [-8.0, 0.0, 8.0]:
@@ -583,12 +712,7 @@ func _build_premium_architecture() -> void:
 		_add_box("Wall panel lower rail", Vector3(x, 1.25, 0.0), Vector3(0.06, 0.08, 27.0), mat_gold, false)
 		_add_box("Wall panel upper rail", Vector3(x, 6.2, 0.0), Vector3(0.06, 0.08, 27.0), mat_gold, false)
 
-	# Decorative ceiling coffers: recessed dark frames with warm luminous centers.
-	for x in [-9.0, -3.0, 3.0, 9.0]:
-		for z in [-9.0, -3.0, 3.0, 9.0]:
-			_add_box("Ceiling coffer dark border", Vector3(x, 7.38, z), Vector3(4.8, 0.10, 4.8), mat_metal, false)
-			_add_box("Ceiling coffer inset", Vector3(x, 7.31, z), Vector3(4.25, 0.035, 4.25), mat_light, false)
-			_add_box("Ceiling coffer inner dark", Vector3(x, 7.275, z), Vector3(3.75, 0.025, 3.75), mat_dark, false)
+	# The former flat coffers are replaced by the central glass dome.
 
 	# Slim gold framing around the vault approach.
 	for x in [-3.15, 3.15]:
