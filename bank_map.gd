@@ -17,6 +17,7 @@ var mat_wall_marble: StandardMaterial3D
 var mat_walnut: ShaderMaterial
 var mat_concrete: ShaderMaterial
 var mat_security: ShaderMaterial
+var lobby_sofa_scene: PackedScene
 
 func _ready() -> void:
 	_create_materials()
@@ -277,13 +278,42 @@ func _build_lobby() -> void:
 	for x in [-7.0, 7.0]:
 		_add_box("Lobby service desk", Vector3(x, 1.0, 1.5), Vector3(3.2, 1.0, 1.2), mat_dark)
 		_add_box("Service desk top", Vector3(x, 1.55, 1.5), Vector3(3.35, 0.14, 1.3), mat_marble)
-		_add_box("Lobby bench seat", Vector3(x, 0.9, -2.0), Vector3(3.0, 0.35, 0.8), mat_dark)
-		_add_box("Lobby bench back", Vector3(x, 1.45, -2.35), Vector3(3.0, 0.9, 0.22), mat_dark)
+		_add_lobby_sofa(Vector3(x, FLOOR_TOP, -2.0), PI if x < 0.0 else 0.0)
 
 	# Decorative ceiling light panels.
 	for x in [-7.0, 0.0, 7.0]:
 		for z in [-5.0, 2.0, 9.0]:
 			_add_box("Ceiling light panel", Vector3(x, 7.43, z), Vector3(3.0, 0.08, 1.15), mat_light, false)
+
+
+func _add_lobby_sofa(at: Vector3, facing_y: float) -> void:
+	if lobby_sofa_scene == null:
+		lobby_sofa_scene = load("res://assets/models/furniture/sofa_03_4k.gltf") as PackedScene
+	if lobby_sofa_scene == null:
+		push_warning("Lobby sofa GLTF failed to load. Check sofa_03_4k.gltf and its texture files.")
+		return
+
+	var sofa := lobby_sofa_scene.instantiate() as Node3D
+	if sofa == null:
+		push_warning("Lobby sofa root is not a Node3D.")
+		return
+	sofa.name = "Imported Victorian leather lobby sofa"
+	sofa.position = at
+	sofa.rotation.y = facing_y
+	add_child(sofa)
+
+	# A simple hidden collider follows the real sofa footprint for player blocking.
+	var body := StaticBody3D.new()
+	body.name = "Lobby sofa collision"
+	body.position = at
+	body.rotation.y = facing_y
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(2.72, 1.12, 0.94)
+	collision.shape = shape
+	collision.position.y = 0.56
+	body.add_child(collision)
+	add_child(body)
 
 
 func _add_column_cylinder(node_name: String, at: Vector3, radius: float, height: float, material: Material, sides: int = 32) -> void:
