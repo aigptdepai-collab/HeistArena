@@ -108,22 +108,22 @@
     {
       "mimeType": "image/jpeg",
       "name": "sofa_03_nor_gl",
-      "uri": "textures/sofa_03_nor_gl_4k.jpg"
+      "uri": "sofa_03_nor_gl_4k.jpg"
     },
     {
       "mimeType": "image/jpeg",
       "name": "sofa_03_diff.png",
-      "uri": "textures/sofa_03_diff_4k.jpg"
+      "uri": "sofa_03_diff_4k.jpg"
     },
     {
       "mimeType": "image/jpeg",
       "name": "sofa_03_rough.png",
-      "uri": "textures/sofa_03_rough_4k.jpg"
+      "uri": "sofa_03_rough_4k.jpg"
     },
     {
       "mimeType": "image/jpeg",
       "name": "sofa_03_diff.png-sofa_03_opacity",
-      "uri": "textures/sofa_03_diff_4k.jpg"
+      "uri": "sofa_03_diff_4k.jpg"
     }
   ],
   "accessors": [
