@@ -45,7 +45,7 @@ func _create_materials() -> void:
 	mat_light = _material(Color(0.95, 0.84, 0.62), 0.25, 0.0)
 	mat_light.emission_enabled = true
 	mat_light.emission = Color(1.0, 0.78, 0.48)
-	mat_light.emission_energy_multiplier = 1.4
+	mat_light.emission_energy_multiplier = 2.0
 	mat_screen = _material(Color(0.04, 0.34, 0.42), 0.25, 0.25)
 	mat_screen.emission_enabled = true
 	mat_screen.emission = Color(0.02, 0.5, 0.7)
@@ -134,8 +134,8 @@ func _build_outer_shell() -> void:
 	_add_box("Left exterior wall", Vector3(-14.35, 4.0, 0.0), Vector3(0.7, 7.0, 28.7), mat_wall)
 	_add_box("Right exterior wall", Vector3(14.35, 4.0, 0.0), Vector3(0.7, 7.0, 28.7), mat_wall)
 	_add_box("Rear exterior wall", Vector3(0.0, 4.0, -14.35), Vector3(28.7, 7.0, 0.7), mat_wall)
-	_add_box("Front left wall", Vector3(-11.0, 4.0, 14.35), Vector3(6.7, 7.0, 0.7), mat_wall)
-	_add_box("Front right wall", Vector3(11.0, 4.0, 14.35), Vector3(6.7, 7.0, 0.7), mat_wall)
+	_add_box("Front left wall", Vector3(-11.0, 4.0, 14.35), Vector3(6.7, 7.0, 0.7), mat_wall_marble)
+	_add_box("Front right wall", Vector3(11.0, 4.0, 14.35), Vector3(6.7, 7.0, 0.7), mat_wall_marble)
 
 	# High glass facade panels and metallic frames.
 	# Solid marble facade panels replace the oversized glazed double-door area.
@@ -274,11 +274,11 @@ func _build_lobby() -> void:
 	_add_box("Reception brand panel", Vector3(0.0, 3.8, 8.38), Vector3(4.2, 1.3, 0.12), mat_dark, false)
 	_add_box("Reception illuminated logo panel", Vector3(0.0, 3.8, 8.29), Vector3(2.8, 0.12, 0.04), mat_gold, false)
 
-	# Seating and side service desks.
-	for x in [-7.0, 7.0]:
-		_add_box("Lobby service desk", Vector3(x, 1.0, 1.5), Vector3(3.2, 1.0, 1.2), mat_dark)
-		_add_box("Service desk top", Vector3(x, 1.55, 1.5), Vector3(3.35, 0.14, 1.3), mat_marble)
-		_add_lobby_sofa(Vector3(x, FLOOR_TOP, -2.0), PI if x < 0.0 else 0.0)
+	# Six imported leather sofas arranged in two balanced seating rows.
+	# Their long axis runs along Z, leaving the central marble medallion and walkways clear.
+	for z in [-3.4, 0.0, 3.4]:
+		_add_lobby_sofa(Vector3(-5.2, FLOOR_TOP, z), PI * 0.5)
+		_add_lobby_sofa(Vector3(5.2, FLOOR_TOP, z), -PI * 0.5)
 
 	# Decorative ceiling light panels.
 	for x in [-7.0, 0.0, 7.0]:
@@ -448,8 +448,8 @@ func _build_lighting() -> void:
 			lamp.name = "Warm bank ceiling light"
 			lamp.position = Vector3(x, 6.9, z)
 			lamp.light_color = Color(1.0, 0.82, 0.62)
-			lamp.light_energy = 1.1
-			lamp.omni_range = 9.0
+			lamp.light_energy = 1.55
+			lamp.omni_range = 11.0
 			lamp.shadow_enabled = false
 			add_child(lamp)
 
@@ -650,15 +650,12 @@ func _build_wall_finishes() -> void:
 			_add_decor_panel("Industrial wall vertical reinforcement", Vector3(x + side_x, 3.75, -13.91), Vector3(0.12, 4.45, 0.07), mat_metal)
 		_add_decor_panel("Industrial wall amber warning plate", Vector3(x, 2.05, -13.88), Vector3(0.92, 0.24, 0.08), mat_gold)
 
-	# SOUTH / ENTRANCE RETURNS — warm ribbed timber panels and information screens.
+	# SOUTH / ENTRANCE RETURNS — continuous natural marble to match the entrance wings.
+	# No timber slats or dark display panels are layered over the marble.
 	for x in [-11.0, 11.0]:
-		_add_decor_panel("Office wall wood backing", Vector3(x, 3.75, 13.955), Vector3(5.85, 4.35, 0.035), mat_walnut)
-		for slat_index in range(19):
-			var slat_x := x - 2.72 + float(slat_index) * 0.302
-			_add_decor_panel("Office wall vertical walnut slat", Vector3(slat_x, 3.72, 13.885), Vector3(0.075, 4.15, 0.10), mat_walnut)
-		_add_decor_panel("Office wall display frame", Vector3(x, 4.25, 13.78), Vector3(1.55, 0.92, 0.12), mat_gold)
-		_add_decor_panel("Office wall display screen", Vector3(x, 4.25, 13.70), Vector3(1.34, 0.72, 0.06), mat_screen)
-		_add_decor_panel("Office wall lower brass rail", Vector3(x, 1.52, 13.88), Vector3(5.8, 0.10, 0.10), mat_gold)
+		_add_decor_panel("Full-height entrance wing marble cladding", Vector3(x, 4.0, 13.965), Vector3(6.65, 6.9, 0.055), mat_wall_marble)
+		_add_decor_panel("Entrance wing lower brass reveal", Vector3(x, 0.82, 13.91), Vector3(6.2, 0.055, 0.035), mat_gold)
+		_add_decor_panel("Entrance wing upper brass reveal", Vector3(x, 6.95, 13.91), Vector3(6.2, 0.055, 0.035), mat_gold)
 
 
 var wall_sconce_scene: PackedScene
@@ -746,7 +743,7 @@ func _add_imported_central_chandelier() -> void:
 	chandelier_light.name = "Warm illumination from central chandelier"
 	chandelier_light.position = Vector3(0.0, 5.55, 0.0)
 	chandelier_light.light_color = Color(1.0, 0.78, 0.52)
-	chandelier_light.light_energy = 1.45
-	chandelier_light.omni_range = 9.5
+	chandelier_light.light_energy = 3.0
+	chandelier_light.omni_range = 12.0
 	chandelier_light.shadow_enabled = false
 	add_child(chandelier_light)
