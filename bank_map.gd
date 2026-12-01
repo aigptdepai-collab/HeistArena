@@ -485,21 +485,51 @@ func _append_dome_strut(st: SurfaceTool, p0: Vector3, p1: Vector3, radius: float
 		st.set_normal(n0); st.set_uv(Vector2(float(side) / sides, 1.0)); st.add_vertex(v01)
 
 func _build_glass_dome() -> void:
+	# Polished brass: restrained gold with a physically plausible metal response.
 	var brass := StandardMaterial3D.new()
 	brass.resource_name = "Dome polished architectural brass"
-	brass.albedo_color = Color(0.82, 0.59, 0.25, 1.0)
-	brass.metallic = 0.88
-	brass.roughness = 0.22
+	brass.albedo_color = Color(0.78, 0.53, 0.20, 1.0)
+	brass.metallic = 0.94
+	brass.roughness = 0.19
 	brass.cull_mode = BaseMaterial3D.CULL_DISABLED
 
+	var brass_shadow := StandardMaterial3D.new()
+	brass_shadow.resource_name = "Dome antique brass shadow trim"
+	brass_shadow.albedo_color = Color(0.34, 0.20, 0.075, 1.0)
+	brass_shadow.metallic = 0.88
+	brass_shadow.roughness = 0.29
+	brass_shadow.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	# Use the project's existing PBR stone maps for the pale architectural cornice.
+	var stone := StandardMaterial3D.new()
+	stone.resource_name = "Dome ivory marble cornice PBR"
+	stone.albedo_color = Color(0.92, 0.88, 0.78, 1.0)
+	stone.roughness = 0.31
+	stone.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var stone_albedo := load("res://assets/materials/wall_marble/Marble012_1K-JPG_Color.jpg") as Texture2D
+	var stone_normal := load("res://assets/materials/wall_marble/Marble012_1K-JPG_NormalGL.jpg") as Texture2D
+	var stone_roughness := load("res://assets/materials/wall_marble/Marble012_1K-JPG_Roughness.jpg") as Texture2D
+	if stone_albedo:
+		stone.albedo_texture = stone_albedo
+	if stone_normal:
+		stone.normal_enabled = true
+		stone.normal_texture = stone_normal
+	if stone_roughness:
+		stone.roughness_texture = stone_roughness
+	stone.uv1_scale = Vector3(3.0, 3.0, 3.0)
+
+	# Slightly tinted architectural glass. Alpha is kept moderate for mobile readability.
 	var glass := StandardMaterial3D.new()
-	glass.resource_name = "Dome lightly tinted architectural glazing"
-	glass.albedo_color = Color(0.72, 0.86, 0.91, 0.20)
+	glass.resource_name = "Dome architectural low iron glazing"
+	glass.albedo_color = Color(0.77, 0.88, 0.93, 0.24)
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	glass.metallic = 0.08
-	glass.roughness = 0.08
+	glass.metallic = 0.12
+	glass.roughness = 0.055
 	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
 	glass.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	glass.rim_enabled = true
+	glass.rim = 0.42
+	glass.rim_tint = 0.72
 
 	var brass_tool := SurfaceTool.new()
 	brass_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -507,17 +537,36 @@ func _build_glass_dome() -> void:
 		for band in range(DOME_RINGS):
 			var t0 := float(band) / float(DOME_RINGS)
 			var t1 := float(band + 1) / float(DOME_RINGS)
-			_append_dome_strut(brass_tool, _dome_point(rib, t0), _dome_point(rib, t1), 0.105, 8)
+			_append_dome_strut(brass_tool, _dome_point(rib, t0), _dome_point(rib, t1), 0.13, 10)
+	# Primary circumferential bands and finer parallel pinstripes.
 	for band in range(1, DOME_RINGS + 1):
 		var t := float(band) / float(DOME_RINGS)
-		var ring_radius := 0.105 if band < DOME_RINGS else 0.22
+		var radius := 0.19 if band == DOME_RINGS else 0.115
 		for rib in range(DOME_RIBS):
-			_append_dome_strut(brass_tool, _dome_point(rib, t), _dome_point((rib + 1) % DOME_RIBS, t), ring_radius, 8)
+			_append_dome_strut(brass_tool, _dome_point(rib, t), _dome_point((rib + 1) % DOME_RIBS, t), radius, 10)
+		for offset in [-0.018, 0.018]:
+			var trim_t := clampf(t + offset, 0.02, 0.99)
+			for rib in range(DOME_RIBS):
+				_append_dome_strut(brass_tool, _dome_point(rib, trim_t), _dome_point((rib + 1) % DOME_RIBS, trim_t), 0.026, 6)
 	brass_tool.set_material(brass)
 	var brass_mesh := MeshInstance3D.new()
-	brass_mesh.name = "Grand dome golden structural ribs"
+	brass_mesh.name = "Grand dome primary golden ribs and bands"
 	brass_mesh.mesh = brass_tool.commit()
 	add_child(brass_mesh)
+
+	# Narrow antique-brass glazing bars add a second level of architectural detail.
+	var trim_tool := SurfaceTool.new()
+	trim_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for rib in range(DOME_RIBS):
+		for band in range(DOME_RINGS):
+			var t0 := float(band) / float(DOME_RINGS)
+			var t1 := float(band + 1) / float(DOME_RINGS)
+			_append_dome_strut(trim_tool, _dome_point(rib, t0), _dome_point(rib, t1), 0.035, 6)
+	trim_tool.set_material(brass_shadow)
+	var trim_mesh := MeshInstance3D.new()
+	trim_mesh.name = "Dome fine antique brass glazing bars"
+	trim_mesh.mesh = trim_tool.commit()
+	add_child(trim_mesh)
 
 	var glass_tool := SurfaceTool.new()
 	glass_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -539,34 +588,52 @@ func _build_glass_dome() -> void:
 			glass_tool.set_normal(normal); glass_tool.set_uv(Vector2(float(rib + 1) / DOME_RIBS, t1)); glass_tool.add_vertex(p11)
 	glass_tool.set_material(glass)
 	var glass_mesh := MeshInstance3D.new()
-	glass_mesh.name = "Grand dome segmented glass panels"
+	glass_mesh.name = "Grand dome segmented low iron glass panels"
 	glass_mesh.mesh = glass_tool.commit()
 	add_child(glass_mesh)
 
-	# Continuous gold base ring and a raised oculus crown frame.
-	var base_ring := MeshInstance3D.new()
-	base_ring.name = "Dome perimeter brass cornice"
-	var base_torus := TorusMesh.new()
-	base_torus.inner_radius = DOME_RADIUS - 0.18
-	base_torus.outer_radius = DOME_RADIUS + 0.18
-	base_torus.rings = 96
-	base_torus.ring_segments = 12
-	base_ring.mesh = base_torus
-	base_ring.material_override = brass
-	base_ring.position.y = DOME_BASE_Y
-	add_child(base_ring)
+	# Layered ivory marble and brass cornice around the spring line of the dome.
+	for y_offset in [0.0, 0.22, 0.48]:
+		var cornice := MeshInstance3D.new()
+		cornice.name = "Dome ivory marble architectural cornice"
+		var torus := TorusMesh.new()
+		torus.inner_radius = DOME_RADIUS - 0.30 - y_offset * 0.08
+		torus.outer_radius = DOME_RADIUS + 0.30 + y_offset * 0.08
+		torus.rings = 128
+		torus.ring_segments = 16
+		cornice.mesh = torus
+		cornice.material_override = stone if y_offset == 0.22 else brass
+		cornice.position.y = DOME_BASE_Y - 0.12 + y_offset
+		add_child(cornice)
 
-	var oculus_ring := MeshInstance3D.new()
-	oculus_ring.name = "Dome central oculus gold rim"
-	var oculus_torus := TorusMesh.new()
-	oculus_torus.inner_radius = DOME_OCULUS_RADIUS - 0.12
-	oculus_torus.outer_radius = DOME_OCULUS_RADIUS + 0.12
-	oculus_torus.rings = 64
-	oculus_torus.ring_segments = 12
-	oculus_ring.mesh = oculus_torus
-	oculus_ring.material_override = brass
-	oculus_ring.position.y = DOME_BASE_Y + DOME_RISE
-	add_child(oculus_ring)
+	# Central oculus crown: concentric rings and a luminous warm reveal.
+	for ring_index in range(3):
+		var crown := MeshInstance3D.new()
+		crown.name = "Dome oculus concentric gold crown"
+		var crown_mesh := TorusMesh.new()
+		crown_mesh.inner_radius = DOME_OCULUS_RADIUS + 0.12 + ring_index * 0.20
+		crown_mesh.outer_radius = DOME_OCULUS_RADIUS + 0.19 + ring_index * 0.20
+		crown_mesh.rings = 96
+		crown_mesh.ring_segments = 12
+		crown.mesh = crown_mesh
+		crown.material_override = brass if ring_index != 1 else brass_shadow
+		crown.position.y = DOME_BASE_Y + DOME_RISE - ring_index * 0.08
+		add_child(crown)
+
+	# Decorative rosettes at every third rib / ring intersection.
+	for rib in range(0, DOME_RIBS, 3):
+		for band in range(1, DOME_RINGS, 2):
+			var joint := MeshInstance3D.new()
+			joint.name = "Dome brass structural rosette"
+			var joint_mesh := SphereMesh.new()
+			joint_mesh.radius = 0.16
+			joint_mesh.height = 0.12
+			joint_mesh.radial_segments = 12
+			joint_mesh.rings = 6
+			joint.mesh = joint_mesh
+			joint.material_override = brass
+			joint.position = _dome_point(rib, float(band) / float(DOME_RINGS))
+			add_child(joint)
 
 func _build_lighting() -> void:
 	_build_glass_dome()
