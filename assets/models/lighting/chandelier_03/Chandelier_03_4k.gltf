@@ -120,22 +120,22 @@
     {
       "mimeType": "image/jpeg",
       "name": "Chandelier_03_nor_gl",
-      "uri": "textures/Chandelier_03_nor_gl_4k.jpg"
+      "uri": "Chandelier_03_nor_gl_4k.jpg"
     },
     {
       "mimeType": "image/jpeg",
       "name": "Chandelier_03_diff",
-      "uri": "textures/Chandelier_03_diff_4k.jpg"
+      "uri": "Chandelier_03_diff_4k.jpg"
     },
     {
       "mimeType": "image/jpeg",
       "name": "Chandelier_03_metallic-Chandelier_03_roughness",
-      "uri": "textures/Chandelier_03_arm_4k.jpg"
+      "uri": "Chandelier_03_arm_4k.jpg"
     },
     {
       "mimeType": "image/jpeg",
       "name": "Chandelier_03_opacity.png",
-      "uri": "textures/Chandelier_03_opacity_4k.jpg"
+      "uri": "Chandelier_03_opacity_4k.jpg"
     }
   ],
   "accessors": [
