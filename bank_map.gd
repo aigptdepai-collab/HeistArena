@@ -638,16 +638,32 @@ func _build_glass_dome() -> void:
 func _build_lighting() -> void:
 	_build_glass_dome()
 	_add_imported_central_chandelier()
+
+	# Existing warm lobby fill lights.
 	for x in [-8.0, 0.0, 8.0]:
 		for z in [-8.0, 0.0, 8.0]:
 			var lamp := OmniLight3D.new()
 			lamp.name = "Warm bank ceiling light"
 			lamp.position = Vector3(x, 6.9, z)
 			lamp.light_color = Color(1.0, 0.82, 0.62)
-			lamp.light_energy = 1.55
+			lamp.light_energy = 1.35
 			lamp.omni_range = 11.0
 			lamp.shadow_enabled = false
 			add_child(lamp)
+
+	# Four broad downlights wash the marble-and-brass dome cornice.
+	for angle_index in range(4):
+		var angle := TAU * float(angle_index) / 4.0
+		var downlight := SpotLight3D.new()
+		downlight.name = "Dome warm architectural wash"
+		downlight.position = Vector3(8.7 * cos(angle), 7.15, 8.7 * sin(angle))
+		downlight.rotation.x = -PI * 0.5
+		downlight.light_color = Color(1.0, 0.78, 0.52)
+		downlight.light_energy = 1.8
+		downlight.spot_range = 15.0
+		downlight.spot_angle = 62.0
+		downlight.shadow_enabled = false
+		add_child(downlight)
 
 
 func _build_side_rooms() -> void:
