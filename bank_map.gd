@@ -14,7 +14,6 @@ var mat_metal: StandardMaterial3D
 var mat_light: StandardMaterial3D
 var mat_screen: StandardMaterial3D
 var mat_wall_marble: StandardMaterial3D
-var mat_walnut: ShaderMaterial
 var mat_concrete: ShaderMaterial
 var mat_security: ShaderMaterial
 var lobby_sofa_scene: PackedScene
@@ -61,18 +60,6 @@ func _create_materials() -> void:
 	mat_wall_marble.metallic = 0.0
 	mat_wall_marble.uv1_triplanar = true
 	mat_wall_marble.uv1_scale = Vector3(1.4, 1.4, 1.4)
-	mat_walnut = _surface_shader("""
-shader_type spatial;
-void fragment() {
-	vec2 p = UV * vec2(2.0, 18.0);
-	float grain = sin(p.y * 2.8 + sin(p.x * 8.0 + p.y) * 0.8) * 0.5 + 0.5;
-	float lines = smoothstep(0.78, 0.96, grain);
-	vec3 wood = mix(vec3(0.19, 0.075, 0.035), vec3(0.38, 0.17, 0.075), grain * 0.72);
-	wood -= lines * 0.10;
-	ALBEDO = wood;
-	ROUGHNESS = 0.42;
-}
-""")
 	mat_concrete = _surface_shader("""
 shader_type spatial;
 void fragment() {
@@ -857,12 +844,18 @@ func _build_wall_finishes() -> void:
 			_add_decor_panel("Industrial wall vertical reinforcement", Vector3(x + side_x, 3.75, -13.91), Vector3(0.12, 4.45, 0.07), mat_metal)
 		_add_decor_panel("Industrial wall amber warning plate", Vector3(x, 2.05, -13.88), Vector3(0.92, 0.24, 0.08), mat_gold)
 
-	# SOUTH / ENTRANCE RETURNS — continuous natural marble to match the entrance wings.
-	# No timber slats or dark display panels are layered over the marble.
-	for x in [-11.0, 11.0]:
-		_add_decor_panel("Full-height entrance wing marble cladding", Vector3(x, 4.0, 13.965), Vector3(6.65, 6.9, 0.055), mat_wall_marble)
-		_add_decor_panel("Entrance wing lower brass reveal", Vector3(x, 0.82, 13.91), Vector3(6.2, 0.055, 0.035), mat_gold)
-		_add_decor_panel("Entrance wing upper brass reveal", Vector3(x, 6.95, 13.91), Vector3(6.2, 0.055, 0.035), mat_gold)
+	# SOUTH / ENTRANCE — continuous PBR marble facade around the revolving door.
+	# Cover the full visible side wings and the narrow returns; no black or timber wall finish remains.
+	for side in [-1.0, 1.0]:
+		_add_decor_panel("Full-height PBR marble entrance wing", Vector3(side * 5.08, 4.0, 14.005), Vector3(5.12, 6.92, 0.075), mat_wall_marble)
+		_add_decor_panel("PBR marble inner face of revolving-door return", Vector3(side * 2.635, 3.95, 14.12), Vector3(0.18, 6.85, 0.48), mat_wall_marble)
+		_add_decor_panel("PBR marble side face of revolving-door return", Vector3(side * 2.76, 3.95, 13.91), Vector3(0.075, 6.85, 0.42), mat_wall_marble)
+		_add_decor_panel("Entrance wing lower brass reveal", Vector3(side * 5.08, 0.82, 13.94), Vector3(4.85, 0.055, 0.035), mat_gold)
+		_add_decor_panel("Entrance wing upper brass reveal", Vector3(side * 5.08, 6.95, 13.94), Vector3(4.85, 0.055, 0.035), mat_gold)
+
+	# Close the exposed lintel gap above the revolving door with matching marble.
+	_add_decor_panel("Full marble lintel above revolving entrance", Vector3(0.0, 7.12, 14.005), Vector3(5.15, 0.62, 0.075), mat_wall_marble)
+	_add_decor_panel("Marble inner lintel return", Vector3(0.0, 7.12, 13.78), Vector3(5.15, 0.62, 0.075), mat_wall_marble)
 
 
 var wall_sconce_scene: PackedScene
