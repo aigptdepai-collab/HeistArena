@@ -21,7 +21,6 @@ var mat_security: ShaderMaterial
 func _ready() -> void:
 	_create_materials()
 	_build_outer_shell()
-	_build_entrance_door()
 	_build_imported_entrance_models()
 	_build_wall_finishes()
 	_build_ground_safety_bounds()
@@ -138,11 +137,12 @@ func _build_outer_shell() -> void:
 	_add_box("Front right wall", Vector3(11.0, 4.0, 14.35), Vector3(6.7, 7.0, 0.7), mat_wall)
 
 	# High glass facade panels and metallic frames.
-	_add_box("Front glass left", Vector3(-5.0, 3.8, 14.28), Vector3(5.0, 5.6, 0.12), mat_glass, false)
-	_add_box("Front glass right", Vector3(5.0, 3.8, 14.28), Vector3(5.0, 5.6, 0.12), mat_glass, false)
-	_add_box("Entrance top frame", Vector3(0.0, 6.7, 14.25), Vector3(4.8, 0.25, 0.35), mat_metal)
-	_add_box("Entrance left frame", Vector3(-2.35, 3.7, 14.25), Vector3(0.16, 5.8, 0.35), mat_gold)
-	_add_box("Entrance right frame", Vector3(2.35, 3.7, 14.25), Vector3(0.16, 5.8, 0.35), mat_gold)
+	# Solid marble facade panels replace the oversized glazed double-door area.
+	_add_box("Front marble cladding left of revolving entrance", Vector3(-5.0, 3.8, 14.28), Vector3(5.0, 5.6, 0.12), mat_wall_marble, false)
+	_add_box("Front marble cladding right of revolving entrance", Vector3(5.0, 3.8, 14.28), Vector3(5.0, 5.6, 0.12), mat_wall_marble, false)
+	_add_box("Revolving entrance gold header", Vector3(0.0, 6.7, 14.25), Vector3(4.8, 0.25, 0.35), mat_gold, false)
+	_add_box("Revolving entrance left gold reveal", Vector3(-2.35, 3.7, 14.25), Vector3(0.16, 5.8, 0.35), mat_gold, false)
+	_add_box("Revolving entrance right gold reveal", Vector3(2.35, 3.7, 14.25), Vector3(0.16, 5.8, 0.35), mat_gold, false)
 
 	_add_box("Main ceiling", Vector3(0.0, 7.65, 0.0), Vector3(28.0, 0.35, 28.0), mat_dark)
 	_add_box("Left gold wall trim", Vector3(-13.96, 0.85, 0.0), Vector3(0.08, 0.16, 27.8), mat_gold, false)
@@ -236,43 +236,28 @@ func _build_entrance_door() -> void:
 
 
 func _build_imported_entrance_models() -> void:
-	# Imported entrance assets are kept as separate scene instances.
-	# The original central doors remain as a safe fallback until the first visual test.
+	# Use only the revolving glass door, centered in the entrance.
+	# The oversized French double-door model is intentionally removed.
 	var revolving_scene := load("res://assets/models/doors/revolving-door.glb") as PackedScene
-	var double_scene := load("res://assets/models/doors/glazed-french-double-door.glb") as PackedScene
-
 	if revolving_scene == null:
 		push_warning("Revolving door asset failed to load: assets/models/doors/revolving-door.glb")
-	else:
-		var revolving := revolving_scene.instantiate() as Node3D
-		if revolving != null:
-			revolving.name = "Imported luxury revolving glass entrance"
-			revolving.position = Vector3(-3.75, 0.62, 14.02)
-			revolving.scale = Vector3(1.35, 1.35, 1.35)
-			revolving.rotation.y = PI
-			add_child(revolving)
-		else:
-			push_warning("Revolving door root is not a Node3D.")
+		return
 
-	if double_scene == null:
-		push_warning("Double glass door asset failed to load: assets/models/doors/glazed-french-double-door.glb")
-	else:
-		var double_door := double_scene.instantiate() as Node3D
-		if double_door != null:
-			double_door.name = "Imported luxury double glass entrance"
-			double_door.position = Vector3(3.75, 0.62, 14.02)
-			double_door.scale = Vector3(1.35, 1.35, 1.35)
-			double_door.rotation.y = PI
-			add_child(double_door)
-		else:
-			push_warning("Double glass door root is not a Node3D.")
+	var revolving := revolving_scene.instantiate() as Node3D
+	if revolving == null:
+		push_warning("Revolving door root is not a Node3D.")
+		return
 
-	# Matching gold architectural portal accents frame both imported entrances.
-	for x in [-3.75, 3.75]:
-		_add_box("Imported entrance gold header", Vector3(x, 6.35, 13.82), Vector3(4.35, 0.16, 0.18), mat_gold, false)
-		for side in [-1.0, 1.0]:
-			_add_box("Imported entrance gold vertical reveal", Vector3(x + side * 2.08, 3.45, 13.82), Vector3(0.12, 5.65, 0.18), mat_gold, false)
-		_add_box("Imported entrance polished marble sill", Vector3(x, 0.59, 14.02), Vector3(4.15, 0.12, 0.55), mat_marble, false)
+	revolving.name = "Single centered luxury revolving glass entrance"
+	revolving.position = Vector3(0.0, 0.62, 14.02)
+	revolving.scale = Vector3(0.85, 0.85, 0.85)
+	revolving.rotation.y = PI
+	add_child(revolving)
+
+	# Marble facade panels and gold reveals frame the single compact entrance.
+	_add_box("Revolving entrance marble side return left", Vector3(-2.62, 3.8, 14.16), Vector3(0.22, 5.6, 0.42), mat_wall_marble, false)
+	_add_box("Revolving entrance marble side return right", Vector3(2.62, 3.8, 14.16), Vector3(0.22, 5.6, 0.42), mat_wall_marble, false)
+	_add_box("Revolving entrance gold floor sill", Vector3(0.0, 0.59, 14.02), Vector3(4.7, 0.12, 0.55), mat_gold, false)
 
 func _build_lobby() -> void:
 	# Four classical marble columns: round shafts, layered plinths, fluted details and capitals.
